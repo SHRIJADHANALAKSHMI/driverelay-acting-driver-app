@@ -1,0 +1,13 @@
+{
+  "name": "@driverelay/ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd app && python -m uvicorn main:app --reload --port 8000",
+    "start": "cd app && gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000",
+    "test": "cd app && python -m pytest tests/ -v",
+    "lint": "cd app && ruff check .",
+    "typecheck": "cd app && mypy .",
+    "build": "echo 'Python service - no build step required'"
+  }
+}

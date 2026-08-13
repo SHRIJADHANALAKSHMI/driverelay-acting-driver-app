@@ -1,0 +1,28 @@
+{
+  "name": "driverelay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DriveRelay — AI-Powered Verified Driver, Vehicle Delivery & Personal Driver Platform",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@driverelay/web",
+    "dev:api": "turbo run dev --filter=@driverelay/api",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
+    "clean": "turbo run clean && rimraf node_modules"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.4",
+  "devDependencies": {
+    "prettier": "^3.9.6",
+    "rimraf": "^6.0.0",
+    "turbo": "^2.10.9"
+  }
+}
