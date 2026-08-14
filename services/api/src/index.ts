@@ -8,10 +8,18 @@ import { vehicleRouter } from './vehicles/vehicle.controller.js';
 import { driverRouter } from './drivers/driver.controller.js';
 import { bookingRouter } from './bookings/booking.controller.js';
 import { inspectionRouter } from './inspections/inspection.controller.js';
+import { notificationRouter } from './notifications/notification.controller.js';
+import { supportRouter } from './support/support.controller.js';
+import { reportsRouter } from './reports/report.controller.js';
+import { usersRouter } from './users/user.controller.js';
+import { tripsRouter } from './trips/trip.controller.js';
+import { adminRouter } from './admin/admin.router.js';
 import { AppError } from './common/errors.js';
 import { requireAuth, requireRole } from './auth/auth.middleware.js';
 import http from 'http';
 import { initSocket } from './socket.js';
+import { db } from './db/index.js';
+import { sql } from 'drizzle-orm';
 
 const app = express();
 
@@ -23,10 +31,17 @@ app.use(express.json());
 
 // Health Checks
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'driverelay-api', version: '0.1.0' });
+  res.json({ status: 'ok', service: 'driverelay-api', version: '0.2.0' });
 });
 app.get('/health/live', (req, res) => res.json({ status: 'ok' }));
-app.get('/health/ready', (req, res) => res.json({ status: 'ok', db: 'ok' })); // TODO: Add real DB check
+app.get('/health/ready', async (req, res) => {
+  try {
+    await db.execute(sql`SELECT 1`);
+    res.json({ status: 'ok', db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: 'unreachable' });
+  }
+});
 
 // Routes
 app.use('/api/v1/auth', authRouter);
@@ -34,6 +49,12 @@ app.use('/api/v1/vehicles', vehicleRouter);
 app.use('/api/v1/drivers', driverRouter);
 app.use('/api/v1/bookings', bookingRouter);
 app.use('/api/v1/inspections', inspectionRouter);
+app.use('/api/v1/notifications', notificationRouter);
+app.use('/api/v1/support', supportRouter);
+app.use('/api/v1/reports', reportsRouter);
+app.use('/api/v1/users', usersRouter);
+app.use('/api/v1/trips', tripsRouter);
+app.use('/api/v1/admin', adminRouter);
 
 // Example protected route for testing
 app.get('/api/v1/protected', requireAuth, (req, res) => {

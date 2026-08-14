@@ -1,8 +1,9 @@
 import { db } from '../db/index.js';
 import { vehicles } from '../db/schema.js';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import crypto from 'crypto';
 import type { AddVehicleDTO, VehicleDTO } from '@driverelay/shared';
+import { NotFoundError } from '../common/errors.js';
 
 export class VehicleService {
   async addVehicle(ownerId: string, data: AddVehicleDTO): Promise<VehicleDTO> {
@@ -55,5 +56,53 @@ export class VehicleService {
       isActive: record.isActive,
       createdAt: record.createdAt.toISOString(),
     }));
+  }
+
+  async updateVehicle(ownerId: string, vehicleId: string, data: Partial<AddVehicleDTO>): Promise<VehicleDTO> {
+    const records = await db
+      .select()
+      .from(vehicles)
+      .where(and(eq(vehicles.id, vehicleId), eq(vehicles.ownerId, ownerId)))
+      .limit(1);
+    if (records.length === 0) throw new NotFoundError('Vehicle not found');
+
+    const updateData: Record<string, unknown> = { updatedAt: new Date() };
+    if (data.make !== undefined) updateData.make = data.make;
+    if (data.model !== undefined) updateData.model = data.model;
+    if (data.year !== undefined) updateData.year = data.year;
+    if (data.color !== undefined) updateData.color = data.color;
+    if (data.registrationNumber !== undefined) updateData.registrationNumber = data.registrationNumber;
+    if (data.registrationState !== undefined) updateData.registrationState = data.registrationState;
+    if (data.fuelType !== undefined) updateData.fuelType = data.fuelType;
+    if (data.transmission !== undefined) updateData.transmission = data.transmission;
+
+    await db.update(vehicles).set(updateData).where(eq(vehicles.id, vehicleId));
+
+    const updated = (await db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1))[0];
+    return {
+      id: updated.id,
+      make: updated.make,
+      model: updated.model,
+      year: updated.year,
+      color: updated.color,
+      registrationNumber: updated.registrationNumber,
+      registrationState: updated.registrationState,
+      fuelType: updated.fuelType,
+      transmission: updated.transmission,
+      isActive: updated.isActive,
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+
+  async deleteVehicle(ownerId: string, vehicleId: string): Promise<void> {
+    const records = await db
+      .select()
+      .from(vehicles)
+      .where(and(eq(vehicles.id, vehicleId), eq(vehicles.ownerId, ownerId)))
+      .limit(1);
+    if (records.length === 0) throw new NotFoundError('Vehicle not found');
+
+    // Soft delete — keep history for past trips
+    await db.update(vehicles).set({ isActive: false, updatedAt: new Date() }).where(eq(vehicles.id, vehicleId));
   }
 }

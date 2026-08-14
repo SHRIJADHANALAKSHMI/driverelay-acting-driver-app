@@ -3,10 +3,28 @@ import { bookings, dispatchRequests, drivers, bookingEvents } from '../db/schema
 import { eq, and } from 'drizzle-orm';
 import crypto from 'crypto';
 import { NotFoundError, ConflictError } from '../common/errors.js';
+import { notificationService } from '../notifications/notification.service.js';
+
+/** Great-circle distance in km (haversine). */
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export class DispatchService {
+  /** Rank available verified drivers and dispatch to the best candidate(s). */
   async triggerDispatch(bookingId: string): Promise<boolean> {
-    // 1. Find an available, verified driver (MVP: first one found)
+    // Load booking for pickup coordinates
+    const bookingRecords = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+    if (bookingRecords.length === 0) return false;
+    const booking = bookingRecords[0];
+
+    // Find available, verified drivers (no active booking)
     const availableDrivers = await db
       .select()
       .from(drivers)
@@ -16,44 +34,76 @@ export class DispatchService {
           eq(drivers.isAvailable, true)
         )
       )
-      .limit(1);
+      .limit(20);
 
     if (availableDrivers.length === 0) {
       return false; // No drivers available
     }
 
-    const driver = availableDrivers[0];
+    // Rank candidates by a weighted score
+    const ranked = availableDrivers
+      .map((driver) => {
+        let distanceKm = 50;
+        if (driver.currentLat !== null && driver.currentLng !== null) {
+          distanceKm = haversineKm(driver.currentLat, driver.currentLng, booking.pickupLat, booking.pickupLng);
+        }
+        const ratingScore = Math.min(1, (driver.rating || 0) / 5);
+        const reliabilityScore = Math.max(0, 1 - (driver.cancellationRate || 0) / 100);
+        const experienceScore = Math.min(1, driver.completedTrips / 100);
+        const distanceScore = Math.max(0, 1 - distanceKm / 100);
+        const score =
+          ratingScore * 0.3 + reliabilityScore * 0.25 + experienceScore * 0.2 + distanceScore * 0.25;
+        return { driver, score, distanceKm };
+      })
+      .sort((a, b) => b.score - a.score);
 
-    // 2. Create Dispatch Request
-    const dispatchId = crypto.randomUUID();
+    // Dispatch to the top 3 candidates
     const timeoutDate = new Date();
     timeoutDate.setMinutes(timeoutDate.getMinutes() + 5); // 5 minute timeout
 
-    await db.transaction(async (tx) => {
-      // Create dispatch request
-      await tx.insert(dispatchRequests).values({
-        id: dispatchId,
-        bookingId,
-        driverId: driver.id,
-        status: 'PENDING',
-        score: 1.0, // Mock score for MVP
-        timeoutAt: timeoutDate,
+    for (const { driver, score, distanceKm } of ranked.slice(0, 3)) {
+      const dispatchId = crypto.randomUUID();
+      await db.transaction(async (tx) => {
+        await tx.insert(dispatchRequests).values({
+          id: dispatchId,
+          bookingId,
+          driverId: driver.id,
+          status: 'PENDING',
+          score: Math.round(score * 100) / 100,
+          scoreBreakdown: {
+            pickupDistanceKm: Math.round(distanceKm * 10) / 10,
+            rating: driver.rating,
+            cancellationRate: driver.cancellationRate,
+            completedTrips: driver.completedTrips,
+            totalScore: Math.round(score * 100) / 100,
+          },
+          timeoutAt: timeoutDate,
+        });
+
+        await tx.update(bookings)
+          .set({ status: 'SEARCHING_DRIVER', updatedAt: new Date() })
+          .where(eq(bookings.id, bookingId));
       });
 
-      // Update booking status
-      await tx.update(bookings)
-        .set({ status: 'SEARCHING_DRIVER', updatedAt: new Date() })
-        .where(eq(bookings.id, bookingId));
-
-      // Log event
-      await tx.insert(bookingEvents).values({
-        id: crypto.randomUUID(),
-        bookingId,
-        fromState: 'REQUESTED',
-        toState: 'SEARCHING_DRIVER',
-        triggeredBy: 'SYSTEM',
-        metadata: { driverId: driver.id },
+      // Notify the driver of the new offer
+      await notificationService.create({
+        userId: driver.userId,
+        title: 'New booking offer',
+        body: `${booking.tripType === 'VEHICLE_DELIVERY' ? 'Vehicle delivery' : 'Personal driver'} · ${booking.pickupAddress} → ${booking.destinationAddress}`,
+        type: 'DISPATCH_OFFER',
+        referenceId: bookingId,
+        referenceType: 'BOOKING',
       });
+    }
+
+    // Log event once
+    await db.insert(bookingEvents).values({
+      id: crypto.randomUUID(),
+      bookingId,
+      fromState: 'REQUESTED',
+      toState: 'SEARCHING_DRIVER',
+      triggeredBy: 'SYSTEM',
+      metadata: { candidateCount: ranked.slice(0, 3).length },
     });
 
     return true;
@@ -88,6 +138,11 @@ export class DispatchService {
         .set({ isAvailable: false })
         .where(eq(drivers.id, driverId));
 
+      // Reject other pending dispatch offers for this booking
+      await tx.update(dispatchRequests)
+        .set({ status: 'CANCELLED', respondedAt: new Date() })
+        .where(and(eq(dispatchRequests.bookingId, dispatch.bookingId), eq(dispatchRequests.status, 'PENDING')));
+
       // Log event
       await tx.insert(bookingEvents).values({
         id: crypto.randomUUID(),
@@ -96,6 +151,16 @@ export class DispatchService {
         toState: 'DRIVER_ASSIGNED',
         triggeredBy: driverId,
       });
+    });
+
+    // Notify the customer that a driver has been assigned
+    await notificationService.create({
+      userId: (await db.select().from(bookings).where(eq(bookings.id, dispatch.bookingId)).limit(1))[0].customerId,
+      title: 'Driver assigned',
+      body: 'A verified driver has accepted your booking and is on the way.',
+      type: 'DRIVER_ASSIGNED',
+      referenceId: dispatch.bookingId,
+      referenceType: 'BOOKING',
     });
   }
 

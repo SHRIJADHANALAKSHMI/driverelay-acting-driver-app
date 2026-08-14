@@ -104,12 +104,26 @@ export interface BookingDTO {
   customerId: string;
   vehicleId: string;
   driverId: string | null;
+  driverName?: string | null;
+  driverRating?: number | null;
+  vehicleLabel?: string | null;
   tripType: string;
   status: string;
   pickupAddress: string;
+  pickupLat: number;
+  pickupLng: number;
   destinationAddress: string;
+  destinationLat: number;
+  destinationLng: number;
   scheduledAt: string | null;
+  notes?: string | null;
+  plannedDistanceKm?: number | null;
+  plannedDurationMinutes?: number | null;
+  estimatedPrice?: number | null;
+  finalPrice?: number | null;
+  cancellationReason?: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface DispatchRequestDTO {

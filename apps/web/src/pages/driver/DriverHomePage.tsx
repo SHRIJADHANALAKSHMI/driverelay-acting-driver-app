@@ -1,7 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Circle, Star, CheckCircle2, Wallet, MapPin, Navigation, Loader2, ShieldAlert } from 'lucide-react';
 import { api } from '../../lib/api';
 import type { DriverProfileDTO, DispatchRequestDTO, BookingDTO } from '@driverelay/shared';
-import { Loader2, CheckCircle, ShieldAlert, FileText, Bell, Navigation, MapPin } from 'lucide-react';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { LoadingState, ErrorState, EmptyState } from '../../components/ui/PageState';
+import { formatINR } from '../../lib/format';
 import { DriverActiveTrip } from './components/DriverActiveTrip';
 
 export function DriverHomePage() {
@@ -9,215 +13,230 @@ export function DriverHomePage() {
   const [dispatchRequests, setDispatchRequests] = useState<DispatchRequestDTO[]>([]);
   const [activeTrip, setActiveTrip] = useState<BookingDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  
-  const [licenseNumber, setLicenseNumber] = useState('');
+  const [isToggling, setIsToggling] = useState(false);
 
-  const fetchProfile = async () => {
+  const load = async () => {
+    setIsLoading(true);
+    setError('');
     try {
-      setIsLoading(true);
-      const res = await api.get<{ data: DriverProfileDTO }>('/drivers/me');
-      setProfile(res.data.data);
-    } catch (err) {
-      console.error('Failed to load driver profile', err);
+      const [profileRes, activeRes] = await Promise.all([
+        api.get<{ data: DriverProfileDTO }>('/drivers/me'),
+        api.get<{ data: BookingDTO | null }>('/bookings/active'),
+      ]);
+      setProfile(profileRes.data.data);
+      setActiveTrip(activeRes.data.data);
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Failed to load your dashboard.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const fetchDispatchRequests = async () => {
+  const loadDispatches = async () => {
     try {
       const res = await api.get<{ data: DispatchRequestDTO[] }>('/bookings/dispatch');
       setDispatchRequests(res.data.data);
-    } catch (err) {
-      console.error('Failed to load dispatch requests', err);
-    }
-  };
-
-  const fetchActiveTrip = async () => {
-    try {
-      const res = await api.get<{ data: BookingDTO | null }>('/bookings/active');
-      setActiveTrip(res.data.data);
-    } catch (err) {
-      console.error('Failed to load active trip', err);
+    } catch {
+      /* noop */
     }
   };
 
   useEffect(() => {
-    fetchProfile();
-    fetchActiveTrip();
+    load();
   }, []);
 
-  // Poll for dispatch requests if the driver is VERIFIED, online, and has no active trip
+  // Poll dispatch offers when verified + online + no active trip
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (profile?.status === 'VERIFIED' && profile?.isAvailable && !activeTrip) {
-      fetchDispatchRequests(); // Fetch immediately
-      interval = setInterval(fetchDispatchRequests, 5000); // poll every 5s
+      loadDispatches();
+      interval = setInterval(loadDispatches, 5000);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
   }, [profile?.status, profile?.isAvailable, activeTrip]);
 
-  const handleVerificationSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const toggleAvailability = async () => {
+    if (!profile) return;
+    setIsToggling(true);
     setError('');
-
     try {
-      await api.post('/drivers/verification', {
-        licenseNumber,
-        documentStorageKey: 'mock-s3-key-1234', // Mocked for MVP
+      // Use browser location when going online so dispatch can rank by distance
+      let lat: number | undefined;
+      let lng: number | undefined;
+      if (!profile.isAvailable && 'geolocation' in navigator) {
+        const pos = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+            () => resolve(null),
+            { timeout: 8000 }
+          );
+        });
+        if (pos) {
+          lat = pos.lat;
+          lng = pos.lng;
+        }
+      }
+      const res = await api.patch<{ data: DriverProfileDTO }>('/drivers/availability', {
+        isAvailable: !profile.isAvailable,
+        ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
       });
-      await fetchProfile();
+      setProfile(res.data.data);
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to submit verification.');
+      setError(err.response?.data?.error?.message || 'Could not update availability.');
     } finally {
-      setIsSubmitting(false);
+      setIsToggling(false);
     }
   };
 
-  const handleAcceptJob = async (dispatchId: string) => {
+  const acceptJob = async (dispatchId: string) => {
     try {
       await api.post(`/bookings/dispatch/${dispatchId}/accept`);
-      await fetchDispatchRequests(); // Refresh list
+      await load();
+      await loadDispatches();
     } catch (err: any) {
-      console.error('Failed to accept job', err);
-      alert(err.response?.data?.error?.message || 'Failed to accept job');
+      window.alert(err.response?.data?.error?.message || 'Could not accept the request.');
     }
   };
 
-  const handleRejectJob = async (dispatchId: string) => {
+  const rejectJob = async (dispatchId: string) => {
     try {
       await api.post(`/bookings/dispatch/${dispatchId}/reject`);
-      await fetchDispatchRequests(); // Refresh list
-    } catch (err: any) {
-      console.error('Failed to reject job', err);
+      await loadDispatches();
+    } catch {
+      /* noop */
     }
   };
 
-  if (isLoading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--space-12)' }}>
-        <Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />
-      </div>
-    );
-  }
+  if (isLoading) return <LoadingState label="Loading your dashboard…" />;
+  if (error && !profile) return <ErrorState message={error} onRetry={load} />;
+  if (!profile) return null;
 
-  if (!profile) {
-    return <div>Failed to load profile.</div>;
-  }
-
-  // Pending Verification State
-  if (profile.status === 'PENDING_VERIFICATION') {
+  // Pending verification state
+  if (profile.status === 'PENDING_VERIFICATION' || profile.status === 'REJECTED') {
     return (
-      <div style={{ maxWidth: '600px', margin: '0 auto', paddingTop: 'var(--space-8)' }}>
+      <div style={{ maxWidth: 560, margin: '0 auto' }}>
         <div className="card">
           <div className="card-header" style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4) var(--space-4)' }}>
-            <div style={{ 
-              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--warning-100)', 
-              color: 'var(--warning-600)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto var(--space-4)' 
-            }}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: profile.status === 'REJECTED' ? 'var(--color-danger-light)' : 'var(--color-warning-light)', color: profile.status === 'REJECTED' ? 'var(--color-danger)' : 'var(--color-warning)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto var(--space-4)' }}>
               <ShieldAlert size={32} />
             </div>
-            <h2 style={{ marginBottom: 'var(--space-2)' }}>Verification Required</h2>
-            <p className="text-sm">We need to verify your driving license before you can accept trips.</p>
+            <h3 style={{ marginBottom: 'var(--space-2)' }}>
+              {profile.status === 'REJECTED' ? 'Verification rejected' : 'Verification required'}
+            </h3>
+            <p className="text-sm">
+              {profile.status === 'REJECTED'
+                ? 'Your driver verification was not approved. Contact support to appeal.'
+                : profile.licenseNumber
+                  ? 'Your documents are under review. This usually takes 1–2 business days.'
+                  : 'We need to verify your driving licence before you can accept trips.'}
+            </p>
           </div>
-          <div className="card-body" style={{ padding: '0 var(--space-8) var(--space-8)' }}>
+          <div className="card-body" style={{ paddingTop: 0 }}>
             {profile.licenseNumber ? (
               <div style={{ textAlign: 'center', backgroundColor: 'var(--gray-50)', padding: 'var(--space-6)', borderRadius: 'var(--radius-md)' }}>
-                <CheckCircle size={24} style={{ color: 'var(--success-500)', margin: '0 auto var(--space-2)' }} />
-                <h4 style={{ margin: 0 }}>Documents Submitted</h4>
-                <p className="text-sm text-muted" style={{ marginTop: 'var(--space-1)' }}>Our team is reviewing your documents. This usually takes 1-2 business days.</p>
+                <CheckCircle2 size={24} style={{ color: 'var(--color-success)', margin: '0 auto var(--space-2)' }} />
+                <h5 style={{ margin: 0 }}>Documents submitted</h5>
+                <p className="text-sm text-muted" style={{ marginTop: 'var(--space-1)' }}>Licence {profile.licenseNumber}</p>
               </div>
             ) : (
-              <form onSubmit={handleVerificationSubmit} style={{ display: 'grid', gap: 'var(--space-4)' }}>
-                {error && (
-                  <div style={{ backgroundColor: 'var(--error-50)', color: 'var(--error-600)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', fontSize: 'var(--text-sm)' }}>
-                    {error}
-                  </div>
-                )}
-                <div>
-                  <label className="label">Driver's License Number</label>
-                  <input type="text" className="input" required value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value.toUpperCase())} placeholder="TN 38 20200000000" style={{ textTransform: 'uppercase' }} />
-                </div>
-                <div>
-                  <label className="label">Upload License Photo</label>
-                  <div style={{ 
-                    border: '2px dashed var(--gray-300)', padding: 'var(--space-6)', borderRadius: 'var(--radius-md)',
-                    textAlign: 'center', backgroundColor: 'var(--gray-50)', cursor: 'not-allowed'
-                  }}>
-                    <FileText size={24} style={{ color: 'var(--gray-400)', margin: '0 auto var(--space-2)' }} />
-                    <p className="text-sm text-muted">Upload mocked for MVP phase.</p>
-                  </div>
-                </div>
-                <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ marginTop: 'var(--space-2)' }}>
-                  {isSubmitting ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : 'Submit for Verification'}
-                </button>
-              </form>
+              <Link to="/driver/verification" className="btn btn-primary" style={{ width: '100%' }}>
+                Complete verification
+              </Link>
             )}
+            <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+              <Link to="/driver/support" className="btn btn-secondary" style={{ flex: 1 }}>Contact support</Link>
+            </div>
           </div>
         </div>
       </div>
     );
   }
 
-  // Verified State (Normal Dashboard)
   return (
     <div>
-      <div className="page-header">
-        <h1 className="page-title">Driver Dashboard</h1>
-        <p className="page-subtitle">Manage your availability and view job requests.</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-5)' }}>
+        <div>
+          <h3 style={{ marginBottom: 'var(--space-1)' }}>Driver Dashboard</h3>
+          <p className="text-sm">Manage your availability and trips.</p>
+        </div>
+        <StatusBadge status={profile.status} />
       </div>
 
-      {activeTrip ? (
-        <DriverActiveTrip activeTrip={activeTrip} />
-      ) : (
-        <>
-          <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
-            <div className="card-body">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h4>Availability</h4>
-              <p className="text-sm">Toggle your availability to receive job requests.</p>
+      {/* Availability */}
+      <div className="card" style={{ marginBottom: 'var(--space-5)', borderLeft: `4px solid ${profile.isAvailable ? 'var(--color-success)' : 'var(--gray-300)'}` }}>
+        <div className="card-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+            <div style={{ width: 44, height: 44, borderRadius: '50%', backgroundColor: profile.isAvailable ? 'var(--color-success-light)' : 'var(--gray-100)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Circle size={22} fill={profile.isAvailable ? 'var(--color-success)' : 'transparent'} style={{ color: profile.isAvailable ? 'var(--color-success)' : 'var(--color-text-tertiary)' }} />
             </div>
-            <button
-              className="btn btn-secondary"
-              style={{ padding: 'var(--space-3) var(--space-6)', borderRadius: 'var(--radius-full)' }}
-              onClick={() => {
-                // In a real app we'd call an API to toggle availability.
-                // For MVP testing, let's just optimistically toggle it locally for testing
-                setProfile({ ...profile, isAvailable: !profile.isAvailable });
-              }}
-            >
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: profile.isAvailable ? 'var(--success-500)' : 'var(--danger-500)', display: 'inline-block', marginRight: 'var(--space-2)' }} />
-              {profile.isAvailable ? 'Online' : 'Offline'}
-            </button>
+            <div>
+              <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)', color: 'var(--color-text-primary)' }}>
+                {profile.isAvailable ? 'ONLINE' : 'OFFLINE'}
+              </p>
+              <p className="text-xs text-muted" style={{ margin: 0 }}>
+                {profile.isAvailable ? 'You are eligible to receive nearby bookings.' : 'Go online to start receiving booking offers.'}
+              </p>
+            </div>
+          </div>
+          <button className={`btn ${profile.isAvailable ? 'btn-secondary' : 'btn-primary'}`} onClick={toggleAvailability} disabled={isToggling} style={{ flexShrink: 0 }}>
+            {isToggling ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : null}
+            {profile.isAvailable ? 'Go offline' : 'Go online'}
+          </button>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-5)' }}>
+        <div className="card">
+          <div className="card-body" style={{ textAlign: 'center' }}>
+            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Completed trips</p>
+            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)' }}>{profile.completedTrips}</p>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-body" style={{ textAlign: 'center' }}>
+            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Rating</p>
+            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              {profile.rating > 0 ? profile.rating.toFixed(1) : '—'}
+              {profile.rating > 0 && <Star size={16} fill="var(--color-warning)" style={{ color: 'var(--color-warning)' }} />}
+            </p>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-body" style={{ textAlign: 'center' }}>
+            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Acceptance</p>
+            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)' }}>{100 - profile.cancellationRate}%</p>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-body" style={{ textAlign: 'center' }}>
+            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Experience</p>
+            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)' }}>{profile.experienceYears}y</p>
           </div>
         </div>
       </div>
 
-      {dispatchRequests.length > 0 && (
-        <div style={{ marginBottom: 'var(--space-6)' }}>
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', color: 'var(--primary-600)' }}>
-            <Bell size={20} className="animate-pulse" /> New Job Offer!
-          </h3>
+      {/* Active trip */}
+      {activeTrip ? (
+        <DriverActiveTrip activeTrip={activeTrip} />
+      ) : dispatchRequests.length > 0 ? (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <h4 style={{ marginBottom: 'var(--space-3)' }}>New booking offers</h4>
           <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-            {dispatchRequests.map(req => (
-              <div key={req.id} className="card" style={{ borderLeft: '4px solid var(--primary-500)' }}>
+            {dispatchRequests.map((req) => (
+              <div key={req.id} className="card" style={{ borderLeft: '4px solid var(--color-accent)' }}>
                 <div className="card-body">
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
                     <div>
-                      <h4 style={{ margin: 0 }}>
-                        {req.tripType === 'VEHICLE_DELIVERY' ? 'Vehicle Delivery' : 'Personal Driver'}
-                      </h4>
+                      <h5 style={{ margin: 0 }}>{req.tripType === 'VEHICLE_DELIVERY' ? 'Vehicle delivery' : 'Personal driver'}</h5>
                       <p className="text-sm text-muted" style={{ marginTop: 'var(--space-1)' }}>
-                        Estimated Earning: <span style={{ color: 'var(--success-600)', fontWeight: 'bold' }}>₹{req.estimatedPrice}</span>
+                        Estimated earning: <span style={{ color: 'var(--color-success)', fontWeight: 'var(--font-bold)' }}>{formatINR(req.estimatedPrice)}</span>
                       </p>
                     </div>
+                    <StatusBadge status={req.status} />
                   </div>
                   <div style={{ display: 'grid', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
                     <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
@@ -230,49 +249,37 @@ export function DriverHomePage() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                    <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => handleAcceptJob(req.id)}>Accept Job</button>
-                    <button className="btn btn-secondary" onClick={() => handleRejectJob(req.id)}>Decline</button>
+                    <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => acceptJob(req.id)}>Accept</button>
+                    <button className="btn btn-secondary" onClick={() => rejectJob(req.id)}>Decline</button>
                   </div>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      )}
-
-      {dispatchRequests.length === 0 && (
-        <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
+      ) : (
+        <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
           <div className="card-body">
-            <div className="empty-state" style={{ padding: 'var(--space-8)' }}>
-              <h4 className="empty-state-title">No active trip</h4>
-              <p className="empty-state-text">Go online to start receiving job requests from nearby customers.</p>
-            </div>
+            <EmptyState
+              icon={<Wallet size={26} />}
+              title={profile.isAvailable ? 'No active trip' : 'You are offline'}
+              text={
+                profile.isAvailable
+                  ? 'New booking opportunities will appear here when a customer nearby requests a driver.'
+                  : 'Go online to start receiving booking offers from customers nearby.'
+              }
+            />
           </div>
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-4)' }}>
-        <div className="card">
-          <div className="card-body" style={{ textAlign: 'center' }}>
-            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Completed Trips</p>
-            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)' }}>{profile.completedTrips}</p>
-          </div>
-        </div>
-        <div className="card">
-          <div className="card-body" style={{ textAlign: 'center' }}>
-            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Rating</p>
-            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)' }}>{profile.rating > 0 ? profile.rating.toFixed(1) : '—'}</p>
-          </div>
-        </div>
-        <div className="card">
-          <div className="card-body" style={{ textAlign: 'center' }}>
-            <p className="text-xs text-muted" style={{ marginBottom: 'var(--space-1)' }}>Acceptance</p>
-            <p style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--font-bold)' }}>{100 - profile.cancellationRate}%</p>
-          </div>
-        </div>
+      {/* Quick links */}
+      <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <Link to="/driver/availability" className="btn btn-secondary btn-sm">Availability settings</Link>
+        <Link to="/driver/requests" className="btn btn-secondary btn-sm">All requests</Link>
+        <Link to="/driver/history" className="btn btn-secondary btn-sm">Trip history</Link>
+        <Link to="/driver/performance" className="btn btn-secondary btn-sm">Performance</Link>
       </div>
-    </>
-    )}
     </div>
   );
 }

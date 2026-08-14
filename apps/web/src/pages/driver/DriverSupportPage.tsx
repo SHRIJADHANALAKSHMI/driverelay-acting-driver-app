@@ -1,8 +1,5 @@
+import { SupportPanel } from '../../components/SupportPanel';
+
 export function DriverSupportPage() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-4">Driver Support</h1>
-      <p className="text-muted-foreground">This page is currently under construction.</p>
-    </div>
-  );
+  return <SupportPanel title="Driver Support" />;
 }

@@ -1,19 +1,38 @@
 import { db } from '../db/index.js';
-import { bookings, dispatchRequests } from '../db/schema.js';
-import { eq, or } from 'drizzle-orm';
+import { bookings, dispatchRequests, bookingEvents, drivers, trips } from '../db/schema.js';
+import { eq, or, and } from 'drizzle-orm';
 import crypto from 'crypto';
-import type { CreateBookingDTO, BookingDTO, DispatchRequestDTO } from '@driverelay/shared';
+import type { CreateBookingDTO, BookingDTO, DispatchRequestDTO, BookingState } from '@driverelay/shared';
+import { BOOKING_TRANSITIONS } from '@driverelay/shared';
 import { DispatchService } from '../dispatch/dispatch.service.js';
+import { NotFoundError, ConflictError, BadRequestError } from '../common/errors.js';
+import { notificationService } from '../notifications/notification.service.js';
+import { tripService } from '../trips/trip.service.js';
 
 const dispatchService = new DispatchService();
+
+/** Great-circle distance in km (haversine). */
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const BASE_RATE_PER_KM = 12; // ₹ per km
+const MIN_TRIP_PRICE = 150;
 
 export class BookingService {
   async createBooking(customerId: string, data: CreateBookingDTO): Promise<BookingDTO> {
     const bookingId = crypto.randomUUID();
 
-    // In a real app we'd calculate distance via Google Maps API. Mocking for MVP.
-    const mockDistance = 15.5; 
-    const mockPrice = mockDistance * 12; // 12 per km
+    // Real distance estimate from coordinates
+    const distanceKm = Math.max(1, haversineKm(data.pickupLat, data.pickupLng, data.destinationLat, data.destinationLng));
+    const estimatedPrice = Math.max(MIN_TRIP_PRICE, Math.round(distanceKm * BASE_RATE_PER_KM));
+    const durationMinutes = Math.round((distanceKm / 45) * 60); // avg 45 km/h
 
     await db.insert(bookings).values({
       id: bookingId,
@@ -28,12 +47,21 @@ export class BookingService {
       destinationLat: data.destinationLat,
       destinationLng: data.destinationLng,
       scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : null,
-      notes: data.notes,
-      plannedDistanceKm: mockDistance,
-      estimatedPrice: mockPrice,
+      notes: data.notes ?? null,
+      plannedDistanceKm: Math.round(distanceKm * 10) / 10,
+      plannedDurationMinutes: durationMinutes,
+      estimatedPrice,
     });
 
-    // Fire & Forget dispatch trigger
+    await db.insert(bookingEvents).values({
+      id: crypto.randomUUID(),
+      bookingId,
+      fromState: 'DRAFT',
+      toState: 'REQUESTED',
+      triggeredBy: customerId,
+    });
+
+    // Trigger dispatch
     setTimeout(() => {
       dispatchService.triggerDispatch(bookingId).catch(console.error);
     }, 100);
@@ -43,56 +71,36 @@ export class BookingService {
 
   async getCustomerBookings(customerId: string): Promise<BookingDTO[]> {
     const records = await db.select().from(bookings).where(eq(bookings.customerId, customerId));
-    
-    return records.map(r => ({
-      id: r.id,
-      customerId: r.customerId,
-      vehicleId: r.vehicleId,
-      driverId: r.driverId,
-      tripType: r.tripType,
-      status: r.status,
-      pickupAddress: r.pickupAddress,
-      destinationAddress: r.destinationAddress,
-      scheduledAt: r.scheduledAt ? r.scheduledAt.toISOString() : null,
-      createdAt: r.createdAt.toISOString(),
-    }));
+    return Promise.all(records.map((r) => this.toDTO(r)));
   }
 
   async getBookingById(bookingId: string): Promise<BookingDTO> {
     const records = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
-    if (records.length === 0) throw new Error('Booking not found');
-    const r = records[0];
+    if (records.length === 0) throw new NotFoundError('Booking not found');
+    return this.toDTO(records[0]);
+  }
 
-    return {
-      id: r.id,
-      customerId: r.customerId,
-      vehicleId: r.vehicleId,
-      driverId: r.driverId,
-      tripType: r.tripType,
-      status: r.status,
-      pickupAddress: r.pickupAddress,
-      destinationAddress: r.destinationAddress,
-      scheduledAt: r.scheduledAt ? r.scheduledAt.toISOString() : null,
-      createdAt: r.createdAt.toISOString(),
-    };
+  async getBookingForCustomer(bookingId: string, customerId: string): Promise<BookingDTO> {
+    const records = await db
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, bookingId), eq(bookings.customerId, customerId)))
+      .limit(1);
+    if (records.length === 0) throw new NotFoundError('Booking not found');
+    return this.toDTO(records[0]);
   }
 
   async getDriverPendingDispatches(driverId: string): Promise<DispatchRequestDTO[]> {
-    // Join dispatch requests with bookings to get the details
-    const records = await db.select({
-      dispatch: dispatchRequests,
-      booking: bookings,
-    })
-    .from(dispatchRequests)
-    .innerJoin(bookings, eq(dispatchRequests.bookingId, bookings.id))
-    .where(
-      and(
-        eq(dispatchRequests.driverId, driverId),
-        eq(dispatchRequests.status, 'PENDING')
-      )
-    );
+    const records = await db
+      .select({
+        dispatch: dispatchRequests,
+        booking: bookings,
+      })
+      .from(dispatchRequests)
+      .innerJoin(bookings, eq(dispatchRequests.bookingId, bookings.id))
+      .where(and(eq(dispatchRequests.driverId, driverId), eq(dispatchRequests.status, 'PENDING')));
 
-    return records.map(r => ({
+    return records.map((r) => ({
       id: r.dispatch.id,
       bookingId: r.booking.id,
       status: r.dispatch.status,
@@ -105,37 +113,250 @@ export class BookingService {
     }));
   }
 
+  async getDriverBookings(driverId: string): Promise<BookingDTO[]> {
+    const records = await db.select().from(bookings).where(eq(bookings.driverId, driverId));
+    return Promise.all(records.map((r) => this.toDTO(r)));
+  }
+
   async getActiveTrip(driverId: string): Promise<BookingDTO | null> {
-    const records = await db.select().from(bookings).where(
-      and(
-        eq(bookings.driverId, driverId),
-        or(
-          eq(bookings.status, 'DRIVER_ASSIGNED'),
-          eq(bookings.status, 'DRIVER_EN_ROUTE'),
-          eq(bookings.status, 'DRIVER_ARRIVED'),
-          eq(bookings.status, 'TRIP_STARTED'),
-          eq(bookings.status, 'TRIP_IN_PROGRESS')
+    const records = await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.driverId, driverId),
+          or(
+            eq(bookings.status, 'DRIVER_ASSIGNED'),
+            eq(bookings.status, 'DRIVER_EN_ROUTE'),
+            eq(bookings.status, 'DRIVER_ARRIVED'),
+            eq(bookings.status, 'INSPECTION_PENDING'),
+            eq(bookings.status, 'INSPECTION_COMPLETED'),
+            eq(bookings.status, 'HANDOVER_PENDING'),
+            eq(bookings.status, 'VEHICLE_HANDED_OVER'),
+            eq(bookings.status, 'TRIP_STARTED'),
+            eq(bookings.status, 'TRIP_IN_PROGRESS'),
+            eq(bookings.status, 'TRIP_PAUSED'),
+            eq(bookings.status, 'DESTINATION_REACHED'),
+            eq(bookings.status, 'FINAL_INSPECTION_PENDING'),
+            eq(bookings.status, 'FINAL_INSPECTION_COMPLETED')
+          )
         )
       )
-    ).limit(1);
+      .limit(1);
 
     if (records.length === 0) return null;
-    const r = records[0];
-    
+    return this.toDTO(records[0]);
+  }
+
+  async getActiveBookingForCustomer(customerId: string): Promise<BookingDTO | null> {
+    const records = await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.customerId, customerId),
+          or(
+            eq(bookings.status, 'REQUESTED'),
+            eq(bookings.status, 'SEARCHING_DRIVER'),
+            eq(bookings.status, 'DRIVER_ASSIGNED'),
+            eq(bookings.status, 'DRIVER_EN_ROUTE'),
+            eq(bookings.status, 'DRIVER_ARRIVED'),
+            eq(bookings.status, 'INSPECTION_PENDING'),
+            eq(bookings.status, 'INSPECTION_COMPLETED'),
+            eq(bookings.status, 'HANDOVER_PENDING'),
+            eq(bookings.status, 'VEHICLE_HANDED_OVER'),
+            eq(bookings.status, 'TRIP_STARTED'),
+            eq(bookings.status, 'TRIP_IN_PROGRESS'),
+            eq(bookings.status, 'TRIP_PAUSED'),
+            eq(bookings.status, 'DESTINATION_REACHED'),
+            eq(bookings.status, 'FINAL_INSPECTION_PENDING'),
+            eq(bookings.status, 'FINAL_INSPECTION_COMPLETED')
+          )
+        )
+      )
+      .orderBy(bookings.createdAt)
+      .limit(1);
+
+    if (records.length === 0) return null;
+    return this.toDTO(records[0]);
+  }
+
+  /**
+   * Transition a booking to a valid next state.
+   * Authorization: customer may cancel; assigned driver advances trip states.
+   */
+  async transitionBooking(input: {
+    actorUserId: string;
+    actorRoles: string[];
+    bookingId: string;
+    toState: BookingState;
+    metadata?: Record<string, unknown>;
+  }): Promise<BookingDTO> {
+    const { actorUserId, actorRoles, bookingId, toState, metadata } = input;
+
+    const records = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+    if (records.length === 0) throw new NotFoundError('Booking not found');
+    const booking = records[0];
+
+    const isCustomer = actorRoles.includes('CUSTOMER');
+    const isDriver = actorRoles.includes('DRIVER');
+    const isAdmin = actorRoles.includes('ADMIN');
+
+    // Resolve driver record if actor is a driver
+    let actorDriverId: string | null = null;
+    if (isDriver) {
+      const driverRecords = await db.select().from(drivers).where(eq(drivers.userId, actorUserId)).limit(1);
+      if (driverRecords.length === 0) throw new NotFoundError('Driver profile not found');
+      actorDriverId = driverRecords[0].id;
+    }
+
+    // Access control
+    if (isCustomer && booking.customerId !== actorUserId) throw new NotFoundError('Booking not found');
+    if (isDriver && booking.driverId !== actorDriverId) throw new NotFoundError('Booking not found');
+
+    // State machine validation
+    const allowed = BOOKING_TRANSITIONS[booking.status] ?? [];
+    if (!allowed.includes(toState)) {
+      throw new ConflictError(`Cannot transition booking from ${booking.status} to ${toState}`);
+    }
+
+    // Cancellation requires reason from customer
+    if (toState === 'CANCELLED' && !isAdmin) {
+      if (!metadata?.reason) throw new BadRequestError('Cancellation reason is required');
+    }
+
+    const fromState = booking.status;
+    const now = new Date();
+
+    await db.transaction(async (tx) => {
+      const updates: Record<string, unknown> = { status: toState, updatedAt: now };
+      if (toState === 'CANCELLED') {
+        updates.cancelledAt = now;
+        updates.cancellationReason = (metadata?.reason as string) ?? null;
+      }
+      await tx.update(bookings).set(updates).where(eq(bookings.id, bookingId));
+
+      await tx.insert(bookingEvents).values({
+        id: crypto.randomUUID(),
+        bookingId,
+        fromState,
+        toState,
+        triggeredBy: isDriver && actorDriverId ? actorDriverId : actorUserId,
+        metadata: metadata ?? null,
+      });
+    });
+
+    // Side effects after commit
+    if (toState === 'TRIP_STARTED') {
+      await tripService.createTrip(bookingId);
+    }
+    if (toState === 'TRIP_COMPLETED') {
+      const tripRecords = await db.select().from(trips).where(eq(trips.bookingId, bookingId)).limit(1);
+      if (tripRecords.length > 0) {
+        await tripService.completeTrip(tripRecords[0].id);
+        // Queue report
+        const { reports } = await import('../db/schema.js');
+        const existingReport = await db.select().from(reports).where(eq(reports.bookingId, bookingId)).limit(1);
+        if (existingReport.length === 0) {
+          await db.insert(reports).values({
+            id: crypto.randomUUID(),
+            bookingId,
+            tripId: tripRecords[0].id,
+            status: 'QUEUED',
+          });
+        }
+      }
+    }
+
+    // Notifications
+    const tripTypeLabel = booking.tripType === 'VEHICLE_DELIVERY' ? 'Vehicle delivery' : 'Personal driver';
+    const stateLabel = toState.replace(/_/g, ' ').toLowerCase();
+    if (isDriver && actorDriverId) {
+      await notificationService.create({
+        userId: booking.customerId,
+        title: 'Trip update',
+        body: `Your ${tripTypeLabel.toLowerCase()} booking is now: ${stateLabel}.`,
+        type: 'BOOKING_UPDATE',
+        referenceId: bookingId,
+        referenceType: 'BOOKING',
+      });
+    } else if (isCustomer) {
+      const driverRecords = await db.select().from(drivers).where(eq(drivers.id, booking.driverId ?? '')).limit(1);
+      if (driverRecords.length > 0) {
+        await notificationService.create({
+          userId: driverRecords[0].userId,
+          title: 'Booking update',
+          body: `Your trip booking is now: ${stateLabel}.`,
+          type: 'BOOKING_UPDATE',
+          referenceId: bookingId,
+          referenceType: 'BOOKING',
+        });
+      }
+    }
+
+    return this.toDTO((await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1))[0]);
+  }
+
+  async cancelBooking(customerId: string, bookingId: string, reason: string): Promise<BookingDTO> {
+    return this.transitionBooking({
+      actorUserId: customerId,
+      actorRoles: ['CUSTOMER'],
+      bookingId,
+      toState: 'CANCELLED',
+      metadata: { reason },
+    });
+  }
+
+  private async toDTO(r: typeof bookings.$inferSelect): Promise<BookingDTO> {
+    // Enrich with driver + vehicle names for display
+    let driverName: string | null = null;
+    let vehicleLabel: string | null = null;
+    let driverRating: number | null = null;
+
+    if (r.driverId) {
+      const driverRecords = await db.select().from(drivers).where(eq(drivers.id, r.driverId)).limit(1);
+      if (driverRecords.length > 0) {
+        driverRating = driverRecords[0].rating > 0 ? driverRecords[0].rating : null;
+        const { users } = await import('../db/schema.js');
+        const userRecords = await db.select().from(users).where(eq(users.id, driverRecords[0].userId)).limit(1);
+        if (userRecords.length > 0) {
+          driverName = `${userRecords[0].firstName} ${userRecords[0].lastName}`;
+        }
+      }
+    }
+
+    const { vehicles } = await import('../db/schema.js');
+    const vehicleRecords = await db.select().from(vehicles).where(eq(vehicles.id, r.vehicleId)).limit(1);
+    if (vehicleRecords.length > 0) {
+      const v = vehicleRecords[0];
+      vehicleLabel = `${v.make} ${v.model} · ${v.registrationNumber}`;
+    }
+
     return {
       id: r.id,
       customerId: r.customerId,
       vehicleId: r.vehicleId,
-      driverId: r.driverId,
+      driverId: r.driverId ?? null,
+      driverName,
+      driverRating,
+      vehicleLabel,
       tripType: r.tripType,
       status: r.status,
       pickupAddress: r.pickupAddress,
+      pickupLat: r.pickupLat,
+      pickupLng: r.pickupLng,
       destinationAddress: r.destinationAddress,
+      destinationLat: r.destinationLat,
+      destinationLng: r.destinationLng,
       scheduledAt: r.scheduledAt ? r.scheduledAt.toISOString() : null,
+      notes: r.notes ?? null,
+      plannedDistanceKm: r.plannedDistanceKm ?? null,
+      plannedDurationMinutes: r.plannedDurationMinutes ?? null,
+      estimatedPrice: r.estimatedPrice ?? null,
+      finalPrice: r.finalPrice ?? null,
+      cancellationReason: r.cancellationReason ?? null,
       createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
     };
   }
 }
-
-// Needed to implement `and` since I didn't import it in the file above initially
-import { and } from 'drizzle-orm';

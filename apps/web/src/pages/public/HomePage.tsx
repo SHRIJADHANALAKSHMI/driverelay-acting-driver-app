@@ -67,18 +67,105 @@ export function HomePage() {
               </div>
             </div>
 
-            <div
-              style={{
-                backgroundColor: 'var(--gray-100)',
-                borderRadius: 'var(--radius-xl)',
-                height: '420px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: '1px solid var(--color-border)',
-              }}
-            >
-              <p className="text-muted text-sm">Vehicle + driver hero image</p>
+            <div style={{ position: 'relative' }}>
+              {/* Live trip tracking mockup */}
+              <div
+                style={{
+                  borderRadius: 'var(--radius-xl)',
+                  border: '1px solid var(--color-border)',
+                  overflow: 'hidden',
+                  backgroundColor: '#fff',
+                  boxShadow: '0 24px 48px -16px rgba(0,0,0,0.18)',
+                }}
+              >
+                {/* Map area */}
+                <div
+                  style={{
+                    height: 260,
+                    backgroundImage:
+                      'linear-gradient(to right, rgba(0,0,0,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.04) 1px, transparent 1px)',
+                    backgroundSize: '28px 28px',
+                    backgroundColor: 'var(--gray-50)',
+                    position: 'relative',
+                  }}
+                >
+                  {/* Route line */}
+                  <svg viewBox="0 0 400 260" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+                    <path
+                      d="M 60 210 C 150 190, 200 120, 340 60"
+                      stroke="#0F766E"
+                      strokeWidth="4"
+                      strokeDasharray="2 10"
+                      strokeLinecap="round"
+                      fill="none"
+                      opacity="0.6"
+                    />
+                  </svg>
+                  {/* Pickup pin */}
+                  <div style={{ position: 'absolute', left: 40, bottom: 36, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#0F766E', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Coimbatore</span>
+                  </div>
+                  {/* Destination pin */}
+                  <div style={{ position: 'absolute', right: 36, top: 28, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#DC2626', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Chennai</span>
+                  </div>
+                  {/* Driver marker */}
+                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #2563EB', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
+                    🚙
+                  </div>
+                </div>
+
+                {/* Live trip card */}
+                <div style={{ padding: 'var(--space-5)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                      <span className="badge badge-accent" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#0F766E', display: 'inline-block', animation: 'pulse-dot 1.5s infinite' }} />
+                        TRIP IN PROGRESS
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted">ETA 12 min</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#0F766E', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
+                    <div style={{ flex: 1 }}>
+                      <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)', color: 'var(--color-text-primary)' }}>Arun Kumar</p>
+                      <p className="text-xs text-muted" style={{ margin: 0 }}>Verified driver · ⭐ 4.9</p>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <p className="text-sm" style={{ margin: 0, fontWeight: 'bold' }}>Hyundai Creta</p>
+                      <p className="text-xs text-muted" style={{ margin: 0 }}>TN 38 AB 4821</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating inspection card */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: -28,
+                  bottom: -20,
+                  backgroundColor: '#fff',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1px solid var(--color-border)',
+                  padding: 'var(--space-4)',
+                  boxShadow: '0 12px 32px -8px rgba(0,0,0,0.16)',
+                  display: 'none',
+                }}
+              >
+                <p className="text-xs" style={{ margin: 0, fontWeight: 'var(--font-semibold)' }}>AI Inspection</p>
+                <p className="text-xs text-muted" style={{ margin: 0 }}>13/13 photos ✓</p>
+              </div>
+
+              <style>{`
+                @keyframes pulse-dot {
+                  0%, 100% { opacity: 1; }
+                  50% { opacity: 0.4; }
+                }
+              `}</style>
             </div>
           </div>
         </div>

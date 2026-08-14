@@ -1,38 +1,144 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import { AdminService } from './admin.service.js';
+import { requireAuth, requireRole } from '../auth/auth.middleware.js';
+import { z } from 'zod';
 
 export const adminRouter = Router();
+const adminService = new AdminService();
 
-// GET /api/v1/admin/overview
-adminRouter.get('/overview', async (req, res, next) => {
+// All admin routes require ADMIN role
+adminRouter.use(requireAuth, requireRole(['ADMIN']));
+
+adminRouter.get('/overview', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.status(501).json({ success: false, error: { code: 'NOT_IMPLEMENTED', message: 'Not yet implemented.' } });
+    res.status(200).json({ success: true, data: await adminService.overview() });
   } catch (err) { next(err); }
 });
 
-// GET /api/v1/admin/trips/live
-adminRouter.get('/trips/live', async (req, res, next) => {
+adminRouter.get('/trips/live', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.status(501).json({ success: false, error: { code: 'NOT_IMPLEMENTED', message: 'Not yet implemented.' } });
+    res.status(200).json({ success: true, data: await adminService.liveTrips() });
   } catch (err) { next(err); }
 });
 
-// GET /api/v1/admin/drivers
-adminRouter.get('/drivers', async (req, res, next) => {
+adminRouter.get('/drivers', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.status(501).json({ success: false, error: { code: 'NOT_IMPLEMENTED', message: 'Not yet implemented.' } });
+    res.status(200).json({ success: true, data: await adminService.listDrivers() });
   } catch (err) { next(err); }
+});
+
+const VerifySchema = z.object({
+  approve: z.boolean(),
+  rejectionReason: z.string().max(500).optional(),
 });
 
 // PATCH /api/v1/admin/drivers/:id/verify
-adminRouter.patch('/drivers/:id/verify', async (req, res, next) => {
+adminRouter.patch('/drivers/:id/verify', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.status(501).json({ success: false, error: { code: 'NOT_IMPLEMENTED', message: 'Not yet implemented.' } });
+    const parsed = VerifySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, error: { message: 'Invalid data', details: parsed.error.format() } });
+    }
+    const result = await adminService.verifyDriver(req.params.id as string, parsed.data.approve, parsed.data.rejectionReason);
+    res.status(200).json({ success: true, data: result });
   } catch (err) { next(err); }
 });
 
-// GET /api/v1/admin/dispatch
-adminRouter.get('/dispatch', async (req, res, next) => {
+adminRouter.get('/dispatch', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.status(501).json({ success: false, error: { code: 'NOT_IMPLEMENTED', message: 'Not yet implemented.' } });
+    res.status(200).json({ success: true, data: await adminService.dispatchQueue() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/users', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await adminService.listUsers() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/vehicles', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await adminService.listVehicles() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/inspections', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await adminService.listInspections() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/ai-findings', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await adminService.listAiFindings() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/reports', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { ReportService } = await import('../reports/report.service.js');
+    res.status(200).json({ success: true, data: await new ReportService().listAll() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/disputes', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await adminService.listDisputes() });
+  } catch (err) { next(err); }
+});
+
+const ResolveSchema = z.object({ resolution: z.string().min(3).max(2000) });
+
+adminRouter.post('/disputes/:bookingId/resolve', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = ResolveSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, error: { message: 'Invalid data' } });
+    }
+    const result = await adminService.resolveDispute(req.params.bookingId as string, parsed.data.resolution);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+});
+
+adminRouter.get('/analytics', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await adminService.analytics() });
+  } catch (err) { next(err); }
+});
+
+// Admin support tickets
+adminRouter.get('/support', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { supportTickets } = await import('../db/schema.js');
+    const { db } = await import('../db/index.js');
+    const { desc } = await import('drizzle-orm');
+    const records = await db.select().from(supportTickets).orderBy(desc(supportTickets.createdAt));
+    res.status(200).json({
+      success: true,
+      data: records.map((t) => ({
+        id: t.id,
+        userId: t.userId,
+        bookingId: t.bookingId,
+        subject: t.subject,
+        description: t.description,
+        status: t.status,
+        priority: t.priority,
+        createdAt: t.createdAt.toISOString(),
+      })),
+    });
+  } catch (err) { next(err); }
+});
+
+const TicketStatusSchema = z.object({ status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']) });
+
+adminRouter.patch('/support/:id/status', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = TicketStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, error: { message: 'Invalid status' } });
+    const { supportTickets } = await import('../db/schema.js');
+    const { db } = await import('../db/index.js');
+    const { eq } = await import('drizzle-orm');
+    await db.update(supportTickets).set({ status: parsed.data.status, updatedAt: new Date() }).where(eq(supportTickets.id, req.params.id as string));
+    res.status(200).json({ success: true });
   } catch (err) { next(err); }
 });

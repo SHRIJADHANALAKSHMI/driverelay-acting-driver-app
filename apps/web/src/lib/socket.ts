@@ -1,34 +1,36 @@
 import { io, Socket } from 'socket.io-client';
 
-let socket: Socket | null = null;
+let socketInstance: Socket | null = null;
 
 export const getSocket = (): Socket => {
-  if (!socket) {
-    const token = localStorage.getItem('token');
-    socket = io('http://localhost:3001', {
+  if (!socketInstance) {
+    const token = localStorage.getItem('accessToken');
+    socketInstance = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001', {
       auth: { token },
       autoConnect: true,
       reconnection: true,
     });
 
-    socket.on('connect', () => {
-      console.log('Connected to WebSocket server:', socket?.id);
+    socketInstance.on('connect', () => {
+      console.log('Connected to WebSocket server:', socketInstance?.id);
     });
 
-    socket.on('disconnect', (reason) => {
+    socketInstance.on('disconnect', (reason) => {
       console.log('Disconnected from WebSocket server:', reason);
     });
 
-    socket.on('connect_error', (error) => {
+    socketInstance.on('connect_error', (error) => {
       console.error('WebSocket connection error:', error.message);
     });
   }
-  return socket;
+  return socketInstance;
 };
 
+export const socket = getSocket();
+
 export const disconnectSocket = () => {
-  if (socket) {
-    socket.disconnect();
-    socket = null;
+  if (socketInstance) {
+    socketInstance.disconnect();
+    socketInstance = null;
   }
 };
