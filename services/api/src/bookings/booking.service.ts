@@ -312,12 +312,20 @@ export class BookingService {
     let driverName: string | null = null;
     let vehicleLabel: string | null = null;
     let driverRating: number | null = null;
+    let customerPhone: string | null = null;
+
+    const { users } = await import('../db/schema.js');
+
+    // Customer details
+    const customerRecords = await db.select().from(users).where(eq(users.id, r.customerId)).limit(1);
+    if (customerRecords.length > 0) {
+      customerPhone = customerRecords[0].phone ?? null;
+    }
 
     if (r.driverId) {
       const driverRecords = await db.select().from(drivers).where(eq(drivers.id, r.driverId)).limit(1);
       if (driverRecords.length > 0) {
         driverRating = driverRecords[0].rating > 0 ? driverRecords[0].rating : null;
-        const { users } = await import('../db/schema.js');
         const userRecords = await db.select().from(users).where(eq(users.id, driverRecords[0].userId)).limit(1);
         if (userRecords.length > 0) {
           driverName = `${userRecords[0].firstName} ${userRecords[0].lastName}`;
@@ -340,6 +348,7 @@ export class BookingService {
       driverName,
       driverRating,
       vehicleLabel,
+      customerPhone,
       tripType: r.tripType,
       status: r.status,
       pickupAddress: r.pickupAddress,

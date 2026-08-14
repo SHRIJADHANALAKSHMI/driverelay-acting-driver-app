@@ -1,3 +1,5 @@
+import { api } from './api';
+
 /** Get the browser's current position, falling back to null on denial/error. */
 export function getCurrentPosition(): Promise<{ lat: number; lng: number } | null> {
   return new Promise((resolve) => {
@@ -13,7 +15,7 @@ export function getCurrentPosition(): Promise<{ lat: number; lng: number } | nul
   });
 }
 
-/** Simple place search fallback (no API key required) — returns matched suggestions. */
+/** Place search suggestion */
 export interface PlaceSuggestion {
   label: string;
   lat: number;
@@ -23,17 +25,29 @@ export interface PlaceSuggestion {
 export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   if (!query.trim() || query.trim().length < 3) return [];
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) return [];
-    const data = (await res.json()) as Array<{ display_name: string; lat: string; lon: string }>;
-    return data.map((d) => ({
-      label: d.display_name,
-      lat: parseFloat(d.lat),
-      lng: parseFloat(d.lon),
-    }));
-  } catch {
+    // 1. Call backend server proxy (Google Maps API with server-side Nominatim fallback)
+    const res = await api.get<{ data: PlaceSuggestion[] }>('/geo/search', {
+      params: { q: query },
+    });
+    if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      return res.data.data;
+    }
     return [];
+  } catch {
+    // 2. Client-side graceful fallback if API is temporarily unreachable
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) return [];
+      const data = (await res.json()) as Array<{ display_name: string; lat: string; lon: string }>;
+      return data.map((d) => ({
+        label: d.display_name,
+        lat: parseFloat(d.lat),
+        lng: parseFloat(d.lon),
+      }));
+    } catch {
+      return [];
+    }
   }
 }
 

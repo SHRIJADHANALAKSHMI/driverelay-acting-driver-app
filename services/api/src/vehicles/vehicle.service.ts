@@ -12,6 +12,7 @@ export class VehicleService {
     await db.insert(vehicles).values({
       id: vehicleId,
       ownerId,
+      vehicleType: data.vehicleType || 'CAR',
       make: data.make,
       model: data.model,
       year: data.year,
@@ -24,6 +25,7 @@ export class VehicleService {
 
     return {
       id: vehicleId,
+      vehicleType: (data.vehicleType || 'CAR') as any,
       make: data.make,
       model: data.model,
       year: data.year,
@@ -45,6 +47,7 @@ export class VehicleService {
 
     return records.map((record) => ({
       id: record.id,
+      vehicleType: (record.vehicleType || 'CAR') as any,
       make: record.make,
       model: record.model,
       year: record.year,
@@ -67,6 +70,7 @@ export class VehicleService {
     if (records.length === 0) throw new NotFoundError('Vehicle not found');
 
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
+    if (data.vehicleType !== undefined) updateData.vehicleType = data.vehicleType;
     if (data.make !== undefined) updateData.make = data.make;
     if (data.model !== undefined) updateData.model = data.model;
     if (data.year !== undefined) updateData.year = data.year;
@@ -81,6 +85,7 @@ export class VehicleService {
     const updated = (await db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1))[0];
     return {
       id: updated.id,
+      vehicleType: (updated.vehicleType || 'CAR') as any,
       make: updated.make,
       model: updated.model,
       year: updated.year,

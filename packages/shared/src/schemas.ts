@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VEHICLE_TYPES, type VehicleType, type InspectionCategory } from './enums.js';
 
 // Registration
 export const RegisterCustomerSchema = z.object({
@@ -40,9 +41,10 @@ export interface AuthResponse {
 
 // Vehicles
 export const AddVehicleSchema = z.object({
+  vehicleType: z.enum(VEHICLE_TYPES).default('CAR'),
   make: z.string().min(1),
   model: z.string().min(1),
-  year: z.number().int().min(1990).max(new Date().getFullYear() + 1),
+  year: z.number().int().min(1980).max(new Date().getFullYear() + 1),
   color: z.string().min(1),
   registrationNumber: z.string().min(1),
   registrationState: z.string().min(1),
@@ -53,6 +55,7 @@ export type AddVehicleDTO = z.infer<typeof AddVehicleSchema>;
 
 export interface VehicleDTO {
   id: string;
+  vehicleType: VehicleType;
   make: string;
   model: string;
   year: number;
@@ -107,6 +110,7 @@ export interface BookingDTO {
   driverName?: string | null;
   driverRating?: number | null;
   vehicleLabel?: string | null;
+  customerPhone?: string | null;
   tripType: string;
   status: string;
   pickupAddress: string;
@@ -157,6 +161,19 @@ export const UploadPhotoSchema = z.object({
 });
 export type UploadPhotoDTO = z.infer<typeof UploadPhotoSchema>;
 
+export interface InspectionPhotoDTO {
+  id: string;
+  category: InspectionCategory;
+  storageKey: string;
+  thumbnailKey?: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  width?: number | null;
+  height?: number | null;
+  qualityScore?: number | null;
+  capturedAt: string;
+}
+
 export interface InspectionDTO {
   id: string;
   bookingId: string;
@@ -166,7 +183,11 @@ export interface InspectionDTO {
   isComplete: boolean;
   completedCategories: string[];
   totalCategories: number;
+  totalRequiredCategories?: number;
+  categories?: InspectionCategory[];
+  photos?: InspectionPhotoDTO[];
 }
+
 
 
 

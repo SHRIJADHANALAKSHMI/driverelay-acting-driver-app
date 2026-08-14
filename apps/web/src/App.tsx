@@ -55,6 +55,7 @@ import { AdminDisputesPage } from './pages/admin/AdminDisputesPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminSupportPage } from './pages/admin/AdminSupportPage';
+import { AdminBookingDetailPage } from './pages/admin/AdminBookingDetailPage';
 
 export function App() {
   return (
@@ -128,6 +129,7 @@ export function App() {
             <Route path="analytics" element={<AdminAnalyticsPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="support" element={<AdminSupportPage />} />
+            <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
           </Route>
         </Route>
       </Routes>

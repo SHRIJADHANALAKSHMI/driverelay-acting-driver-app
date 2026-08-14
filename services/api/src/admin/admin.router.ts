@@ -142,3 +142,52 @@ adminRouter.patch('/support/:id/status', async (req: Request, res: Response, nex
     res.status(200).json({ success: true });
   } catch (err) { next(err); }
 });
+
+const CancelBookingSchema = z.object({
+  reason: z.string().max(500).optional(),
+});
+
+const ReassignDriverSchema = z.object({
+  driverId: z.string().min(1),
+});
+
+const AdminTransitionSchema = z.object({
+  toState: z.string().min(1),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+// Admin Booking Management
+adminRouter.get('/bookings/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await adminService.getBookingDetail(req.params.id as string);
+    res.status(200).json({ success: true, data });
+  } catch (err) { next(err); }
+});
+
+adminRouter.post('/bookings/:id/cancel', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = CancelBookingSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, error: { message: 'Invalid data' } });
+    const result = await adminService.cancelBooking(req.user!.id, req.params.id as string, parsed.data.reason);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+});
+
+adminRouter.post('/bookings/:id/reassign-driver', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = ReassignDriverSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, error: { message: 'Invalid driver id' } });
+    const result = await adminService.reassignDriver(req.user!.id, req.params.id as string, parsed.data.driverId);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+});
+
+adminRouter.post('/bookings/:id/transition', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = AdminTransitionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, error: { message: 'Invalid transition data' } });
+    const result = await adminService.forceTransitionBooking(req.user!.id, req.params.id as string, parsed.data.toState, parsed.data.metadata);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+});
+

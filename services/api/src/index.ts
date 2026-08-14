@@ -14,6 +14,7 @@ import { reportsRouter } from './reports/report.controller.js';
 import { usersRouter } from './users/user.controller.js';
 import { tripsRouter } from './trips/trip.controller.js';
 import { adminRouter } from './admin/admin.router.js';
+import { geoRouter } from './geo/geo.router.js';
 import { AppError } from './common/errors.js';
 import { requireAuth, requireRole } from './auth/auth.middleware.js';
 import http from 'http';
@@ -55,6 +56,8 @@ app.use('/api/v1/reports', reportsRouter);
 app.use('/api/v1/users', usersRouter);
 app.use('/api/v1/trips', tripsRouter);
 app.use('/api/v1/admin', adminRouter);
+app.use('/api/v1/geo', geoRouter);
+
 
 // Example protected route for testing
 app.get('/api/v1/protected', requireAuth, (req, res) => {

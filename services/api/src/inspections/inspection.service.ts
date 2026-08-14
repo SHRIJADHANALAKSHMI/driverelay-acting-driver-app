@@ -1,19 +1,19 @@
 import { db } from '../db/index.js';
-import { inspections, inspectionItems, inspectionPhotos, bookings } from '../db/schema.js';
+import { inspections, inspectionItems, inspectionPhotos, bookings, vehicles } from '../db/schema.js';
 import { eq, and } from 'drizzle-orm';
 import crypto from 'crypto';
-import type { CreateInspectionDTO, UploadPhotoDTO, InspectionDTO } from '@driverelay/shared';
+import type { CreateInspectionDTO, UploadPhotoDTO, InspectionDTO, InspectionPhotoDTO, VehicleType, InspectionCategory } from '@driverelay/shared';
+import { INSPECTION_CATEGORIES_BY_VEHICLE_TYPE } from '@driverelay/shared';
 import { NotFoundError, ConflictError } from '../common/errors.js';
 import axios from 'axios';
 import { config } from '../config/env.js';
 import { notificationService } from '../notifications/notification.service.js';
 
 export class InspectionService {
-  private readonly CATEGORIES = [
-    'Front', 'Front-left', 'Front-right', 'Rear', 'Rear-left', 
-    'Rear-right', 'Left side', 'Right side', 'Interior', 
-    'Dashboard', 'Odometer', 'Tyres', 'Existing damage'
-  ];
+  private getCategoriesForVehicleType(vehicleType: string | null | undefined): InspectionCategory[] {
+    const vType = (vehicleType || 'CAR') as VehicleType;
+    return INSPECTION_CATEGORIES_BY_VEHICLE_TYPE[vType] || INSPECTION_CATEGORIES_BY_VEHICLE_TYPE.CAR;
+  }
 
   async createInspection(inspectorId: string, data: CreateInspectionDTO): Promise<InspectionDTO> {
     const bookingRecord = await db.select().from(bookings).where(eq(bookings.id, data.bookingId)).limit(1);
@@ -37,6 +37,16 @@ export class InspectionService {
       throw new ConflictError('Inspection for this stage already exists');
     }
 
+    // Determine categories based on vehicle type
+    let vehicleType: VehicleType = 'CAR';
+    if (booking.vehicleId) {
+      const vehicleRecord = await db.select().from(vehicles).where(eq(vehicles.id, booking.vehicleId)).limit(1);
+      if (vehicleRecord.length > 0 && vehicleRecord[0].vehicleType) {
+        vehicleType = vehicleRecord[0].vehicleType as VehicleType;
+      }
+    }
+
+    const categories = this.getCategoriesForVehicleType(vehicleType);
     const inspectionId = crypto.randomUUID();
 
     await db.transaction(async (tx) => {
@@ -46,14 +56,14 @@ export class InspectionService {
         vehicleId: booking.vehicleId,
         inspectorId,
         stage: data.stage,
-        totalCategories: this.CATEGORIES.length,
+        totalCategories: categories.length,
       });
 
-      const itemsToInsert = this.CATEGORIES.map(category => ({
+      const itemsToInsert = categories.map((category) => ({
         id: crypto.randomUUID(),
         inspectionId,
         category,
-        isRequired: true,
+        isRequired: category !== 'EXISTING_DAMAGE',
       }));
 
       await tx.insert(inspectionItems).values(itemsToInsert);
@@ -66,9 +76,28 @@ export class InspectionService {
     const record = await db.select().from(inspections).where(eq(inspections.id, inspectionId)).limit(1);
     if (record.length === 0) throw new NotFoundError('Inspection not found');
     const r = record[0];
-    
-    // Parse JSON safely handling Drizzle's potential string/object ambiguity depending on dialect
-    const completedCategories = typeof r.completedCategories === 'string' ? JSON.parse(r.completedCategories) : (r.completedCategories || []);
+
+    const items = await db.select().from(inspectionItems).where(eq(inspectionItems.inspectionId, inspectionId));
+    const categories = items.map((it) => it.category as InspectionCategory);
+    const requiredItems = items.filter((it) => it.isRequired);
+
+    const photosRecords = await db.select().from(inspectionPhotos).where(eq(inspectionPhotos.inspectionId, inspectionId));
+    const photos: InspectionPhotoDTO[] = photosRecords.map((p) => ({
+      id: p.id,
+      category: p.category as InspectionCategory,
+      storageKey: p.storageKey,
+      thumbnailKey: p.thumbnailKey,
+      mimeType: p.mimeType,
+      sizeBytes: p.sizeBytes,
+      width: p.width,
+      height: p.height,
+      qualityScore: p.qualityScore,
+      capturedAt: p.capturedAt.toISOString(),
+    }));
+
+    const completedCategories = typeof r.completedCategories === 'string'
+      ? JSON.parse(r.completedCategories)
+      : (r.completedCategories || []);
 
     return {
       id: r.id,
@@ -79,7 +108,34 @@ export class InspectionService {
       isComplete: r.isComplete,
       completedCategories,
       totalCategories: r.totalCategories,
+      totalRequiredCategories: requiredItems.length,
+      categories: categories.length > 0 ? categories : this.getCategoriesForVehicleType('CAR'),
+      photos,
     };
+  }
+
+  async getInspectionByBookingAndStage(bookingId: string, stage: string, inspectorId?: string): Promise<InspectionDTO> {
+    const records = await db.select().from(inspections).where(
+      and(eq(inspections.bookingId, bookingId), eq(inspections.stage, stage as any))
+    ).limit(1);
+
+    if (records.length === 0) {
+      throw new NotFoundError('Inspection not found for this stage');
+    }
+
+    const inspection = records[0];
+    if (inspectorId && inspection.inspectorId !== inspectorId) {
+      // Authorized check
+      const bookingRecord = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+      if (bookingRecord.length > 0) {
+        const b = bookingRecord[0];
+        if (b.customerId !== inspectorId && b.driverId !== inspectorId) {
+          throw new ConflictError('Not authorized for this inspection');
+        }
+      }
+    }
+
+    return this.getInspection(inspection.id);
   }
 
   async uploadPhoto(inspectionId: string, inspectorId: string, data: UploadPhotoDTO): Promise<void> {
@@ -90,10 +146,6 @@ export class InspectionService {
     if (inspection.inspectorId !== inspectorId) throw new ConflictError('Not authorized');
     if (inspection.isComplete) throw new ConflictError('Inspection already completed');
 
-    // 1. Validate image quality with the AI service when it is reachable.
-    //    The AI service is an optional enhancement in development; photo capture
-    //    must never be blocked by a transient AI outage, so failures are logged
-    //    and the photo is accepted with a neutral quality score.
     let qualityScore: number | null = null;
     try {
       const aiResponse = await axios.post(
@@ -119,11 +171,15 @@ export class InspectionService {
         storageKey: data.storageKey,
         mimeType: data.mimeType,
         sizeBytes: data.sizeBytes,
+        width: data.width,
+        height: data.height,
+        gpsLat: data.gpsLat,
+        gpsLng: data.gpsLng,
         qualityScore: qualityScore ?? 0.5,
         capturedAt: new Date(),
       });
 
-      // Update item as completed
+      // Update item as completed in inspectionItems
       await tx.update(inspectionItems)
         .set({ isCompleted: true })
         .where(and(eq(inspectionItems.inspectionId, inspectionId), eq(inspectionItems.category, data.category)));
@@ -148,13 +204,15 @@ export class InspectionService {
     const inspection = record[0];
 
     if (inspection.inspectorId !== inspectorId) throw new ConflictError('Not authorized');
-    
-    const completed = typeof inspection.completedCategories === 'string' 
-      ? JSON.parse(inspection.completedCategories) 
-      : (inspection.completedCategories || []);
 
-    if (completed.length < inspection.totalCategories) {
-      throw new ConflictError(`Incomplete inspection. ${completed.length}/${inspection.totalCategories} categories completed.`);
+    const items = await db.select().from(inspectionItems).where(eq(inspectionItems.inspectionId, inspectionId));
+    const requiredItems = items.filter((it) => it.isRequired);
+    const completedRequired = requiredItems.filter((it) => it.isCompleted);
+
+    if (completedRequired.length < requiredItems.length) {
+      throw new ConflictError(
+        `Incomplete inspection. ${completedRequired.length}/${requiredItems.length} required categories completed.`
+      );
     }
 
     await db.transaction(async (tx) => {
@@ -167,7 +225,7 @@ export class InspectionService {
       if (inspection.stage === 'CUSTOMER_BEFORE_HANDOVER' || inspection.stage === 'DRIVER_HANDOVER') {
         nextStatus = 'TRIP_STARTED';
       } else if (inspection.stage === 'TRIP_COMPLETION') {
-        nextStatus = 'REPORT_PROCESSING'; // Kick off report generation
+        nextStatus = 'REPORT_PROCESSING';
       }
 
       if (nextStatus) {
@@ -184,10 +242,10 @@ export class InspectionService {
       const notifyUser = booking.customerId === inspectorId ? booking.driverId : booking.customerId;
       if (notifyUser) {
         const { users } = await import('../db/schema.js');
-        const driverRecords = await db.select().from(users).where(eq(users.id, notifyUser)).limit(1);
-        if (driverRecords.length > 0) {
+        const userRecords = await db.select().from(users).where(eq(users.id, notifyUser)).limit(1);
+        if (userRecords.length > 0) {
           await notificationService.create({
-            userId: driverRecords[0].id,
+            userId: userRecords[0].id,
             title: 'Vehicle inspection complete',
             body: 'The vehicle inspection photos have been recorded. Handover can now proceed.',
             type: 'INSPECTION_COMPLETED',
@@ -200,8 +258,8 @@ export class InspectionService {
 
     // If TRIP_COMPLETION, trigger async AI report generation
     if (inspection.stage === 'TRIP_COMPLETION') {
-      // Async fire and forget
       axios.post(`${config.services.ai}/ai/report`, { booking_id: inspection.bookingId }).catch(console.error);
     }
   }
 }
+

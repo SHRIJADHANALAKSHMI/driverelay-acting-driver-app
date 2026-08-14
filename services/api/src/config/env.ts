@@ -23,6 +23,9 @@ const envSchema = z.object({
   
   // Internal Services
   AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
+
+  // External APIs
+  GOOGLE_MAPS_API_KEY: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -54,4 +57,6 @@ export const config = {
   services: {
     ai: parsedEnv.data.AI_SERVICE_URL,
   },
+  googleMapsApiKey: parsedEnv.data.GOOGLE_MAPS_API_KEY,
 } as const;
+

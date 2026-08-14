@@ -121,6 +121,7 @@ export const vehicles = mysqlTable(
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 }).notNull(),
+    vehicleType: mysqlEnum('vehicle_type', ['BIKE', 'CAR', 'COMMERCIAL', 'OTHER']).default('CAR').notNull(),
     make: varchar('make', { length: 100 }).notNull(),
     model: varchar('model', { length: 100 }).notNull(),
     year: int('year').notNull(),

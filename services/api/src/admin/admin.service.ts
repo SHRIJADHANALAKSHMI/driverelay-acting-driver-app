@@ -17,6 +17,8 @@ import {
 } from '../db/schema.js';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { NotFoundError } from '../common/errors.js';
+import { notificationService } from '../notifications/notification.service.js';
+
 
 const ACTIVE_TRIP_STATUSES = [
   'DRIVER_ASSIGNED',
@@ -398,4 +400,167 @@ export class AdminService {
 
     return { bookingId, resolution };
   }
+
+  async cancelBooking(adminUserId: string, bookingId: string, reason?: string) {
+    const { BookingService } = await import('../bookings/booking.service.js');
+    const bookingService = new BookingService();
+    return bookingService.transitionBooking({
+      actorUserId: adminUserId,
+      actorRoles: ['ADMIN'],
+      bookingId,
+      toState: 'CANCELLED',
+      metadata: { reason: reason || 'Cancelled by admin' },
+    });
+  }
+
+  async reassignDriver(adminUserId: string, bookingId: string, newDriverId: string) {
+    const bookingRecord = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+    if (bookingRecord.length === 0) throw new NotFoundError('Booking not found');
+    const booking = bookingRecord[0];
+
+    const eligibleStatuses = ['REQUESTED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_EN_ROUTE', 'DRIVER_ARRIVED'];
+    if (!eligibleStatuses.includes(booking.status)) {
+      throw new Error(`Cannot reassign driver when booking is in status ${booking.status}`);
+    }
+
+    const driverRecord = await db.select().from(drivers).where(eq(drivers.id, newDriverId)).limit(1);
+    if (driverRecord.length === 0) throw new NotFoundError('Target driver profile not found');
+    const targetDriver = driverRecord[0];
+    if (targetDriver.status !== 'VERIFIED') {
+      throw new Error('Target driver is not verified');
+    }
+
+    const oldDriverId = booking.driverId;
+    const now = new Date();
+
+    await db.transaction(async (tx) => {
+      // 1. Update booking
+      await tx.update(bookings).set({
+        driverId: newDriverId,
+        status: 'DRIVER_ASSIGNED',
+        updatedAt: now,
+      }).where(eq(bookings.id, bookingId));
+
+      // 2. Cancel previous dispatch requests if any
+      const { dispatchRequests } = await import('../db/schema.js');
+      if (oldDriverId) {
+        await tx.update(dispatchRequests).set({
+          status: 'CANCELLED',
+        }).where(and(eq(dispatchRequests.bookingId, bookingId), eq(dispatchRequests.driverId, oldDriverId)));
+      }
+
+      // 3. Insert or update dispatch request for new driver
+      await tx.insert(dispatchRequests).values({
+        id: crypto.randomUUID(),
+        bookingId,
+        driverId: newDriverId,
+        status: 'ACCEPTED',
+        score: 1.0,
+        requestedAt: now,
+        respondedAt: now,
+        timeoutAt: new Date(now.getTime() + 60000),
+      });
+
+      // 4. Log booking event
+      await tx.insert(bookingEvents).values({
+        id: crypto.randomUUID(),
+        bookingId,
+        fromState: booking.status,
+        toState: 'DRIVER_ASSIGNED',
+        triggeredBy: adminUserId,
+        metadata: {
+          action: 'ADMIN_DRIVER_REASSIGNMENT',
+          oldDriverId,
+          newDriverId,
+        },
+      });
+    });
+
+    // Notify outgoing driver
+    if (oldDriverId) {
+      const oldDriver = await db.select().from(drivers).where(eq(drivers.id, oldDriverId)).limit(1);
+      if (oldDriver.length > 0) {
+        await notificationService.create({
+          userId: oldDriver[0].userId,
+          title: 'Booking reassigned',
+          body: `You were unassigned from booking #${bookingId.slice(0, 8)} by admin.`,
+          type: 'SYSTEM',
+          referenceId: bookingId,
+          referenceType: 'BOOKING',
+        });
+      }
+    }
+
+    // Notify new driver
+    await notificationService.create({
+      userId: targetDriver.userId,
+      title: 'New trip assigned by admin',
+      body: `You have been directly assigned to trip #${bookingId.slice(0, 8)}.`,
+      type: 'DISPATCH_OFFER',
+      referenceId: bookingId,
+      referenceType: 'BOOKING',
+    });
+
+    // Notify customer
+    await notificationService.create({
+      userId: booking.customerId,
+      title: 'Driver updated',
+      body: `A new driver has been assigned to your booking #${bookingId.slice(0, 8)}.`,
+      type: 'DRIVER_ASSIGNED',
+      referenceId: bookingId,
+      referenceType: 'BOOKING',
+    });
+
+    const { BookingService } = await import('../bookings/booking.service.js');
+    return new BookingService().getBookingById(bookingId);
+  }
+
+  async forceTransitionBooking(adminUserId: string, bookingId: string, toState: any, metadata?: Record<string, unknown>) {
+    const { BookingService } = await import('../bookings/booking.service.js');
+    const bookingService = new BookingService();
+    return bookingService.transitionBooking({
+      actorUserId: adminUserId,
+      actorRoles: ['ADMIN'],
+      bookingId,
+      toState,
+      metadata: { ...metadata, forcedByAdmin: adminUserId },
+    });
+  }
+
+  async getBookingDetail(bookingId: string) {
+    const { BookingService } = await import('../bookings/booking.service.js');
+    const bookingService = new BookingService();
+    const booking = await bookingService.getBookingById(bookingId);
+
+    const events = await db.select().from(bookingEvents).where(eq(bookingEvents.bookingId, bookingId)).orderBy(desc(bookingEvents.createdAt));
+    const insps = await db.select().from(inspections).where(eq(inspections.bookingId, bookingId));
+    const customer = await db.select().from(users).where(eq(users.id, booking.customerId)).limit(1);
+
+    return {
+      ...booking,
+      customer: customer.length > 0 ? {
+        id: customer[0].id,
+        name: `${customer[0].firstName} ${customer[0].lastName}`,
+        email: customer[0].email,
+        phone: customer[0].phone,
+      } : null,
+      events: events.map((e) => ({
+        id: e.id,
+        fromState: e.fromState,
+        toState: e.toState,
+        triggeredBy: e.triggeredBy,
+        metadata: e.metadata,
+        createdAt: e.createdAt.toISOString(),
+      })),
+      inspections: insps.map((i) => ({
+        id: i.id,
+        stage: i.stage,
+        isComplete: i.isComplete,
+        totalCategories: i.totalCategories,
+        completedCategories: i.completedCategories,
+        createdAt: i.createdAt.toISOString(),
+      })),
+    };
+  }
 }
+

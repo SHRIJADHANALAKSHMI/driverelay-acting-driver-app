@@ -95,13 +95,19 @@ export function AdminLiveTripsPage() {
 
           {/* Map */}
           {selected && (
-            <div style={{ position: 'sticky', top: 'var(--space-6)' }}>
+            <div style={{ position: 'sticky', top: 'var(--space-6)', display: 'grid', gap: 'var(--space-3)' }}>
               <TripMap
                 pickup={{ lat: selected.pickupLat, lng: selected.pickupLng }}
                 destination={{ lat: selected.destinationLat, lng: selected.destinationLng }}
                 driver={selected.driverLat && selected.driverLng ? { lat: selected.driverLat, lng: selected.driverLng } : undefined}
-                height={420}
+                height={380}
               />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                <span className="text-sm" style={{ fontWeight: 'var(--font-semibold)' }}>Booking #{selected.id.slice(0, 8)}</span>
+                <a href={`/admin/bookings/${selected.id}`} className="btn btn-primary btn-sm">
+                  Manage & Overrides →
+                </a>
+              </div>
             </div>
           )}
         </div>

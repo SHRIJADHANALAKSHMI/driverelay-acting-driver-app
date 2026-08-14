@@ -95,6 +95,24 @@ export function DriverActiveTrip({ activeTrip, onChanged }: DriverActiveTripProp
               <Navigation size={16} style={{ color: 'var(--color-danger)', flexShrink: 0 }} />
               <span className="text-sm" style={{ fontWeight: 'var(--font-medium)' }}>{booking.destinationAddress}</span>
             </div>
+
+            {/* Customer Contact Affordance */}
+            {booking.customerPhone && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-border-light)' }}>
+                <div>
+                  <span className="text-xs text-muted">Customer Mobile:</span>
+                  <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)' }}>{booking.customerPhone}</p>
+                </div>
+                <a
+                  href={`tel:${booking.customerPhone.replace(/[^0-9+]/g, '')}`}
+                  className="btn btn-primary btn-sm"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', textDecoration: 'none' }}
+                >
+                  📞 Call Customer
+                </a>
+              </div>
+            )}
+
             {booking.estimatedPrice ? (
               <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-border-light)' }}>
                 <span className="text-sm text-muted">Estimated earning</span>

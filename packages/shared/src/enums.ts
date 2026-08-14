@@ -68,6 +68,10 @@ export const DRIVER_STATUSES = [
 ] as const;
 export type DriverStatus = (typeof DRIVER_STATUSES)[number];
 
+// ─── Vehicle Types ───
+export const VEHICLE_TYPES = ['BIKE', 'CAR', 'COMMERCIAL', 'OTHER'] as const;
+export type VehicleType = (typeof VEHICLE_TYPES)[number];
+
 // ─── Inspection Categories ───
 export const INSPECTION_CATEGORIES = [
   'FRONT',
@@ -78,13 +82,66 @@ export const INSPECTION_CATEGORIES = [
   'REAR_RIGHT',
   'LEFT_SIDE',
   'RIGHT_SIDE',
-  'INTERIOR',
+  'INTERIOR_FRONT',
+  'INTERIOR_REAR',
   'DASHBOARD',
   'ODOMETER',
   'TYRES',
   'EXISTING_DAMAGE',
 ] as const;
 export type InspectionCategory = (typeof INSPECTION_CATEGORIES)[number];
+
+export const INSPECTION_CATEGORIES_BY_VEHICLE_TYPE: Record<VehicleType, InspectionCategory[]> = {
+  BIKE: ['FRONT', 'LEFT_SIDE', 'REAR', 'RIGHT_SIDE', 'ODOMETER', 'EXISTING_DAMAGE'],
+  CAR: [
+    'FRONT',
+    'FRONT_LEFT',
+    'FRONT_RIGHT',
+    'REAR',
+    'REAR_LEFT',
+    'REAR_RIGHT',
+    'LEFT_SIDE',
+    'RIGHT_SIDE',
+    'INTERIOR_FRONT',
+    'INTERIOR_REAR',
+    'DASHBOARD',
+    'ODOMETER',
+    'TYRES',
+    'EXISTING_DAMAGE',
+  ],
+  COMMERCIAL: [
+    'FRONT',
+    'FRONT_LEFT',
+    'FRONT_RIGHT',
+    'REAR',
+    'REAR_LEFT',
+    'REAR_RIGHT',
+    'LEFT_SIDE',
+    'RIGHT_SIDE',
+    'INTERIOR_FRONT',
+    'INTERIOR_REAR',
+    'DASHBOARD',
+    'ODOMETER',
+    'TYRES',
+    'EXISTING_DAMAGE',
+  ],
+  OTHER: [
+    'FRONT',
+    'FRONT_LEFT',
+    'FRONT_RIGHT',
+    'REAR',
+    'REAR_LEFT',
+    'REAR_RIGHT',
+    'LEFT_SIDE',
+    'RIGHT_SIDE',
+    'INTERIOR_FRONT',
+    'INTERIOR_REAR',
+    'DASHBOARD',
+    'ODOMETER',
+    'TYRES',
+    'EXISTING_DAMAGE',
+  ],
+};
 
 // ─── Inspection Stages ───
 export const INSPECTION_STAGES = [

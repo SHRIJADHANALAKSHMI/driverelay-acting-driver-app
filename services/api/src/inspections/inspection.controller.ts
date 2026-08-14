@@ -20,6 +20,21 @@ const resolveInspectorId = async (req: Request) => {
   return user.id; // Customer uses their user ID
 };
 
+// Get Inspection by Booking and Stage (Resume endpoint)
+inspectionRouter.get('/by-booking/:bookingId/:stage', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const inspectorId = await resolveInspectorId(req);
+    const result = await inspectionService.getInspectionByBookingAndStage(
+      req.params.bookingId as string,
+      req.params.stage as string,
+      inspectorId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Create Inspection Session
 inspectionRouter.post('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
