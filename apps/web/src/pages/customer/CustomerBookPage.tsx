@@ -135,7 +135,7 @@ function LocationStep({
               placeholder="Search a city, area or landmark"
             />
             {suggestions.length > 0 && (
-              <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, backgroundColor: '#fff', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', zIndex: 10, maxHeight: 240, overflowY: 'auto' }}>
+              <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, backgroundColor: '#fff', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', zIndex: 10, maxHeight: 240, overflowY: 'auto' }}>
                 {suggestions.map((s) => (
                   <button
                     key={`${s.lat}-${s.lng}-${s.label}`}
@@ -378,9 +378,7 @@ export function CustomerBookPage() {
             <button
               key={t.type}
               className="card"
-              style={{ textAlign: 'left', padding: 'var(--space-6)', cursor: 'pointer', border: '1px solid var(--color-border)', transition: 'all var(--transition-base)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-              onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
+              style={{ textAlign: 'left', padding: 'var(--space-6)', cursor: 'pointer' }}
               onClick={() => {
                 setTripType(t.type);
                 setStep('vehicle');
@@ -424,7 +422,7 @@ export function CustomerBookPage() {
                 <button
                   key={v.id}
                   className="card"
-                  style={{ textAlign: 'left', padding: 'var(--space-4) var(--space-5)', cursor: 'pointer', border: `1px solid ${selectedVehicle?.id === v.id ? 'var(--color-accent)' : 'var(--color-border)'}`, backgroundColor: selectedVehicle?.id === v.id ? 'var(--color-accent-light)' : '#fff', transition: 'all var(--transition-base)' }}
+                  style={{ textAlign: 'left', padding: 'var(--space-4) var(--space-5)', cursor: 'pointer', boxShadow: selectedVehicle?.id === v.id ? '0 0 0 2px var(--color-accent-muted), var(--shadow-md)' : undefined, backgroundColor: selectedVehicle?.id === v.id ? 'var(--color-accent-light)' : '#fff' }}
                   onClick={() => setSelectedVehicle(v)}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>

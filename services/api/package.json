@@ -14,7 +14,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "seed:admin": "tsx src/db/seed_admin.ts",
+    "seed:demo": "tsx src/db/seed_demo.ts"
   },
   "dependencies": {
     "@driverelay/shared": "workspace:*",

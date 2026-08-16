@@ -309,24 +309,24 @@ export function AdminBookingDetailPage() {
 
       {/* Cancel Modal */}
       {showCancelModal && (
-        <div role="dialog" aria-modal="true" aria-label="Force cancel booking" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
-          <div className="card" style={{ width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="card-header">
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Force cancel booking" onClick={(e) => { if (e.target === e.currentTarget) setShowCancelModal(false); }}>
+          <div className="modal" style={{ maxWidth: 480 }}>
+            <div className="modal-header">
               <h4 style={{ margin: 0, color: 'var(--color-danger)' }}>Force Cancel Booking #{booking.id.slice(0, 8)}</h4>
             </div>
-            <div className="card-body">
+            <div className="modal-body">
               {['DRIVER_EN_ROUTE','DRIVER_ARRIVED','INSPECTION_PENDING','INSPECTION_COMPLETED',
                 'HANDOVER_PENDING','VEHICLE_HANDED_OVER','TRIP_STARTED','TRIP_IN_PROGRESS',
                 'TRIP_PAUSED','DESTINATION_REACHED','FINAL_INSPECTION_PENDING','FINAL_INSPECTION_COMPLETED'
               ].includes(booking.status) && (
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', backgroundColor: 'var(--color-warning-light)', border: '1px solid var(--color-warning)', borderRadius: 'var(--radius-md)', padding: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', backgroundColor: 'var(--color-warning-light)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
                   <span style={{ color: 'var(--color-warning-dark)', fontSize: 18, flexShrink: 0 }}>⚠</span>
                   <p className="text-xs" style={{ margin: 0, color: 'var(--color-warning-dark)' }}>
                     <strong>Mid-trip override:</strong> Booking is currently in <strong>{booking.status}</strong>. The physical vehicle may already be in transit. Ensure manual reconciliation with the driver before cancelling.
                   </p>
                 </div>
               )}
-              <p className="text-sm" style={{ marginBottom: 'var(--space-3)' }}>
+              <p className="text-sm" style={{ marginBottom: 'var(--space-4)' }}>
                 This will immediately transition the booking to <strong>CANCELLED</strong> and notify both parties.
               </p>
               <label className="label">Cancellation Reason</label>
@@ -337,12 +337,12 @@ export function AdminBookingDetailPage() {
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Reason for administrative cancellation…"
               />
-              <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
-                <button className="btn btn-secondary" onClick={() => setShowCancelModal(false)} disabled={isProcessing}>Close</button>
-                <button className="btn btn-danger" onClick={handleCancelBooking} disabled={isProcessing}>
-                  {isProcessing ? 'Processing…' : 'Confirm Force Cancellation'}
-                </button>
-              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowCancelModal(false)} disabled={isProcessing}>Close</button>
+              <button className="btn btn-danger" onClick={handleCancelBooking} disabled={isProcessing}>
+                {isProcessing ? 'Processing…' : 'Confirm Force Cancellation'}
+              </button>
             </div>
           </div>
         </div>
@@ -350,13 +350,13 @@ export function AdminBookingDetailPage() {
 
       {/* Reassign Driver Modal */}
       {showReassignModal && (
-        <div role="dialog" aria-modal="true" aria-label="Reassign driver" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
-          <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="card-header">
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Reassign driver" onClick={(e) => { if (e.target === e.currentTarget) setShowReassignModal(false); }}>
+          <div className="modal" style={{ maxWidth: 460 }}>
+            <div className="modal-header">
               <h4 style={{ margin: 0 }}>Reassign Driver</h4>
             </div>
-            <div className="card-body">
-              <p className="text-sm" style={{ marginBottom: 'var(--space-3)' }}>
+            <div className="modal-body">
+              <p className="text-sm" style={{ marginBottom: 'var(--space-4)' }}>
                 Select a verified driver to immediately assign to this trip:
               </p>
               <label className="label">Select Driver</label>
@@ -367,12 +367,12 @@ export function AdminBookingDetailPage() {
                   </option>
                 ))}
               </select>
-              <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
-                <button className="btn btn-secondary" onClick={() => setShowReassignModal(false)} disabled={isProcessing}>Close</button>
-                <button className="btn btn-primary" onClick={handleReassignDriver} disabled={isProcessing || !selectedDriverId}>
-                  {isProcessing ? 'Reassigning…' : 'Assign Selected Driver'}
-                </button>
-              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowReassignModal(false)} disabled={isProcessing}>Close</button>
+              <button className="btn btn-primary" onClick={handleReassignDriver} disabled={isProcessing || !selectedDriverId}>
+                {isProcessing ? 'Reassigning…' : 'Assign Selected Driver'}
+              </button>
             </div>
           </div>
         </div>

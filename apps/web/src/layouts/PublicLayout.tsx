@@ -1,13 +1,30 @@
+import { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 
 const navLinks = [
   { to: '/how-it-works', label: 'How It Works' },
   { to: '/safety', label: 'Safety' },
   { to: '/become-a-driver', label: 'Drive With Us' },
+  { to: '/vehicle-delivery', label: 'Vehicle Delivery' },
+  { to: '/personal-driver', label: 'Personal Driver' },
+];
+
+const footerLinks = [
+  { to: '/contact', label: 'Contact' },
+  { to: '/faq', label: 'FAQ' },
 ];
 
 export function PublicLayout() {
   const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the menu when the route changes
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const allLinks = [...navLinks, ...footerLinks];
 
   return (
     <>
@@ -17,6 +34,17 @@ export function PublicLayout() {
 
       <nav className="nav" role="navigation" aria-label="Main navigation">
         <div className="nav-inner">
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="public-nav-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+
           <Link to="/" className="nav-logo" id="nav-logo">
             Drive<span>Relay</span>
           </Link>
@@ -34,13 +62,34 @@ export function PublicLayout() {
             ))}
           </ul>
 
-          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-            <Link to="/login" className="btn btn-ghost" id="nav-login">
+          <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+            <Link to="/login" className="btn btn-ghost btn-sm nav-login" id="nav-login">
               Log in
             </Link>
-            <Link to="/register" className="btn btn-primary" id="nav-register">
+            <Link to="/register" className="btn btn-primary btn-sm" id="nav-register">
               Get Started
             </Link>
+          </div>
+        </div>
+
+        {/* Mobile dropdown menu */}
+        <div
+          id="public-nav-menu"
+          className={`nav-menu-mobile ${menuOpen ? 'open' : ''}`}
+          aria-hidden={!menuOpen}
+        >
+          {allLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`nav-link ${location.pathname === link.to ? 'active' : ''}`}
+            >
+              {link.label}
+            </Link>
+          ))}
+          <div className="nav-cta-row">
+            <Link to="/login" className="btn btn-secondary">Log in</Link>
+            <Link to="/register" className="btn btn-primary">Get Started</Link>
           </div>
         </div>
       </nav>

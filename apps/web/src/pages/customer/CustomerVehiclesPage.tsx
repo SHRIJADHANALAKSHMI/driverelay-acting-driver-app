@@ -176,9 +176,9 @@ export function CustomerVehiclesPage() {
         </div>
       )}
 
-      {/* 4-Step Add Vehicle Wizard Modal */}
+      {/* 4-Step Add Vehicle Wizard */}
       {showForm && (
-        <div className="card" style={{ marginBottom: 'var(--space-6)', border: '2px solid var(--color-accent)' }}>
+        <div className="card" style={{ marginBottom: 'var(--space-6)', boxShadow: '0 0 0 2px var(--color-accent-muted), var(--shadow-md)' }}>
           <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--color-accent-light)' }}>
             <div>
               <h4 style={{ margin: 0, color: 'var(--color-accent-dark)' }}>
@@ -246,8 +246,8 @@ export function CustomerVehiclesPage() {
                       }}
                       style={{
                         padding: 'var(--space-4)',
-                        borderRadius: 'var(--radius-md)',
-                        border: form.vehicleType === item.type ? '2px solid var(--color-accent)' : '1px solid var(--color-border)',
+                        borderRadius: 'var(--radius-lg)',
+                        boxShadow: form.vehicleType === item.type ? '0 0 0 2px var(--color-accent-muted), var(--shadow-inset)' : 'var(--shadow-sm)',
                         backgroundColor: form.vehicleType === item.type ? 'var(--color-accent-light)' : '#fff',
                         textAlign: 'center',
                         cursor: 'pointer',
@@ -289,8 +289,8 @@ export function CustomerVehiclesPage() {
                       }}
                       style={{
                         padding: 'var(--space-3)',
-                        borderRadius: 'var(--radius-sm)',
-                        border: form.make === m ? '2px solid var(--color-accent)' : '1px solid var(--color-border)',
+                        borderRadius: 'var(--radius-md)',
+                        boxShadow: form.make === m ? '0 0 0 2px var(--color-accent-muted), var(--shadow-inset)' : 'var(--shadow-sm)',
                         backgroundColor: form.make === m ? 'var(--color-accent-light)' : '#fff',
                         textAlign: 'left',
                         cursor: 'pointer',
@@ -349,8 +349,8 @@ export function CustomerVehiclesPage() {
                         }}
                         style={{
                           padding: 'var(--space-3)',
-                          borderRadius: 'var(--radius-sm)',
-                          border: form.model === mod ? '2px solid var(--color-accent)' : '1px solid var(--color-border)',
+                          borderRadius: 'var(--radius-md)',
+                          boxShadow: form.model === mod ? '0 0 0 2px var(--color-accent-muted), var(--shadow-inset)' : 'var(--shadow-sm)',
                           backgroundColor: form.model === mod ? 'var(--color-accent-light)' : '#fff',
                           textAlign: 'center',
                           cursor: 'pointer',

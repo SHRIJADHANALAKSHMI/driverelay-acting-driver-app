@@ -14,15 +14,7 @@ export function HomePage() {
         }}
       >
         <div className="container">
-          <div
-            className="dr-hero-grid"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-              gap: 'var(--space-16)',
-              alignItems: 'center',
-            }}
-          >
+          <div className="dr-hero-grid">
             <div className="dr-hero-copy">
               <p
                 className="text-sm"
@@ -85,11 +77,10 @@ export function HomePage() {
               {/* Live trip tracking mockup */}
               <div
                 style={{
-                  borderRadius: 'var(--radius-xl)',
-                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-2xl)',
                   overflow: 'hidden',
                   backgroundColor: '#fff',
-                  boxShadow: '0 24px 48px -16px rgba(0,0,0,0.18)',
+                  boxShadow: '0 24px 48px -16px rgba(8,12,28,0.4), 0 6px 18px -6px rgba(8,12,28,0.3), inset 0 1px 0 rgba(255,255,255,0.9)',
                 }}
               >
                 {/* Map area */}
@@ -163,10 +154,9 @@ export function HomePage() {
                   left: -28,
                   bottom: -20,
                   backgroundColor: '#fff',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-xl)',
                   padding: 'var(--space-4)',
-                  boxShadow: '0 12px 32px -8px rgba(0,0,0,0.16)',
+                  boxShadow: 'var(--shadow-lg)',
                   display: 'none',
                 }}
               >
@@ -179,18 +169,43 @@ export function HomePage() {
                   0%, 100% { opacity: 1; }
                   50% { opacity: 0.4; }
                 }
-                @media (max-width: 900px) {
-                  .dr-hero-grid { grid-template-columns: 1fr !important; gap: var(--space-12) !important; }
-                  .dr-hero-copy { text-align: center; }
-                  .dr-hero-ctas { justify-content: center; }
+                /* Mobile-first: single column is the base, min-width scales up */
+                .dr-hero-grid {
+                  display: grid;
+                  grid-template-columns: 1fr;
+                  gap: var(--space-12);
+                  align-items: center;
                 }
-                @media (max-width: 1024px) {
-                  .dr-pillars { grid-template-columns: repeat(2, 1fr) !important; }
+                .dr-hero-copy { text-align: center; }
+                .dr-hero-ctas { justify-content: center; }
+                .dr-pillars {
+                  display: grid;
+                  grid-template-columns: 1fr;
+                  gap: var(--space-6);
                 }
-                @media (max-width: 640px) {
-                  .dr-pillars { grid-template-columns: 1fr !important; }
-                  .dr-usecases { grid-template-columns: 1fr !important; }
-                  .dr-steps { grid-template-columns: repeat(2, 1fr) !important; row-gap: var(--space-8) !important; }
+                .dr-usecases {
+                  display: grid;
+                  grid-template-columns: 1fr;
+                  gap: var(--space-8);
+                }
+                .dr-steps {
+                  display: grid;
+                  grid-template-columns: 1fr;
+                  gap: var(--space-8);
+                }
+                @media (min-width: 640px) {
+                  .dr-pillars { grid-template-columns: repeat(2, 1fr); }
+                  .dr-steps { grid-template-columns: repeat(2, 1fr); }
+                }
+                @media (min-width: 900px) {
+                  .dr-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-16); }
+                  .dr-hero-copy { text-align: left; }
+                  .dr-hero-ctas { justify-content: flex-start; }
+                }
+                @media (min-width: 1024px) {
+                  .dr-pillars { grid-template-columns: repeat(4, 1fr); }
+                  .dr-usecases { grid-template-columns: 1fr 1fr; }
+                  .dr-steps { grid-template-columns: repeat(5, 1fr); }
                 }
               `}</style>
             </div>
@@ -213,14 +228,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div
-            className="dr-pillars"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 'var(--space-6)',
-            }}
-          >
+          <div className="dr-pillars">
             {[
               {
                 title: 'Verified Drivers',
@@ -243,14 +251,15 @@ export function HomePage() {
                 <div className="card-body">
                   <div
                     style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: 'var(--radius-md)',
+                      width: '44px',
+                      height: '44px',
+                      borderRadius: 'var(--radius-lg)',
                       backgroundColor: 'var(--color-accent-light)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       marginBottom: 'var(--space-4)',
+                      boxShadow: 'var(--shadow-sm)',
                     }}
                   >
                     <span style={{ color: 'var(--color-accent)', fontWeight: 'bold' }}>✓</span>
@@ -267,19 +276,9 @@ export function HomePage() {
       {/* Use Cases */}
       <section className="section" style={{ backgroundColor: 'var(--color-white)' }}>
         <div className="container">
-          <div
-            className="dr-usecases"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 'var(--space-8)',
-            }}
-          >
+          <div className="dr-usecases">
             {/* Vehicle Delivery */}
-            <div
-              className="card"
-              style={{ border: '1px solid var(--color-border)' }}
-            >
+            <div className="card">
               <div className="card-body" style={{ padding: 'var(--space-8)' }}>
                 <span className="badge badge-accent" style={{ marginBottom: 'var(--space-4)' }}>
                   Vehicle Delivery
@@ -310,10 +309,7 @@ export function HomePage() {
             </div>
 
             {/* Personal Driver */}
-            <div
-              className="card"
-              style={{ border: '1px solid var(--color-border)' }}
-            >
+            <div className="card">
               <div className="card-body" style={{ padding: 'var(--space-8)' }}>
                 <span className="badge badge-accent" style={{ marginBottom: 'var(--space-4)' }}>
                   Personal Driver
@@ -362,14 +358,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div
-            className="dr-steps"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(5, 1fr)',
-              gap: 'var(--space-4)',
-            }}
-          >
+          <div className="dr-steps">
             {[
               { step: '01', title: 'Book', desc: 'Select your vehicle, set pickup and destination' },
               { step: '02', title: 'Inspect', desc: 'Guided AI photo inspection of your vehicle' },
@@ -380,8 +369,8 @@ export function HomePage() {
               <div key={s.step} style={{ textAlign: 'center' }}>
                 <div
                   style={{
-                    width: '48px',
-                    height: '48px',
+                    width: '52px',
+                    height: '52px',
                     borderRadius: 'var(--radius-full)',
                     backgroundColor: 'var(--color-accent)',
                     color: 'var(--color-white)',
@@ -391,6 +380,7 @@ export function HomePage() {
                     margin: '0 auto var(--space-4)',
                     fontSize: 'var(--text-sm)',
                     fontWeight: 'var(--font-bold)',
+                    boxShadow: 'var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.3)',
                   }}
                 >
                   {s.step}

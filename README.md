@@ -80,6 +80,18 @@ Seed an admin account (from `services/api/src/db/seed_admin.ts`):
 pnpm --filter @driverelay/api exec tsx src/db/seed_admin.ts
 ```
 
+Seed demo customer/driver accounts + sample data (vehicles, active/completed trips, a pending
+dispatch request, notifications, support tickets — from `services/api/src/db/seed_demo.ts`):
+```bash
+pnpm --filter @driverelay/api exec tsx src/db/seed_demo.ts
+```
+
+Demo credentials:
+```text
+customer@driverelay.com / CustomerPassword123!
+driver@driverelay.com   / DriverPassword123!
+```
+
 ### 4. Run
 ```bash
 # AI service (FastAPI on :8000)

@@ -73,7 +73,7 @@ export function TripMap({
   const center: [number, number] = points[0] ?? DEFAULT_CENTER;
 
   return (
-    <div style={{ height, width: '100%', borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--color-border)' }}>
+    <div style={{ height, width: '100%', borderRadius: 'var(--radius-xl)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
       <MapContainer
         center={center}
         zoom={13}

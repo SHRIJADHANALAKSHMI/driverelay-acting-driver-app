@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Home, Car, CalendarPlus, Route, List, FileText, User, LifeBuoy, Bell, Circle, Wallet, BadgeCheck, TrendingUp, LayoutDashboard, Radio, Navigation, Users, Settings, BarChart3, AlertTriangle, Camera, Sparkles, ArrowLeft } from 'lucide-react';
 import { MobileHeader } from '../components/MobileHeader';
@@ -96,11 +97,55 @@ export function DashboardLayout({ role }: DashboardLayoutProps) {
   const links = linkSets[role];
   const currentTitle = pageTitles[location.pathname] ?? 'DriveRelay';
   const isRoot = location.pathname === '/dashboard' || location.pathname === '/driver' || location.pathname === '/admin';
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the mobile drawer whenever the route changes
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  // Lock body scroll while the drawer is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
 
   return (
     <div className="app-shell" data-persona={role}>
-      {/* Mobile sticky header */}
-      <MobileHeader title={currentTitle} showBack={!isRoot} support={role !== 'admin'} />
+      {/* Mobile sticky header with menu toggle */}
+      <MobileHeader
+        title={currentTitle}
+        showBack={!isRoot}
+        support={role !== 'admin'}
+        notifications={role !== 'admin'}
+        onMenuToggle={() => setMenuOpen((v) => !v)}
+        menuOpen={menuOpen}
+      />
+
+      {/* Mobile nav drawer — full link set for every role */}
+      <nav
+        id="mobile-nav-drawer"
+        className={`drawer-nav ${menuOpen ? 'open' : ''}`}
+        aria-label={`${roleLabels[role]} mobile navigation`}
+        aria-hidden={!menuOpen}
+      >
+        {links.map((link) => {
+          const active = location.pathname === link.to || (link.to !== '/dashboard' && link.to !== '/driver' && link.to !== '/admin' && location.pathname.startsWith(link.to));
+          return (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`drawer-link ${active ? 'active' : ''}`}
+              onClick={() => setMenuOpen(false)}
+            >
+              <link.icon size={18} strokeWidth={2} style={{ opacity: 0.8, flexShrink: 0 }} />
+              {link.label}
+            </Link>
+          );
+        })}
+      </nav>
 
       <div className="dashboard">
         {/* Desktop sidebar */}
@@ -167,7 +212,7 @@ export function DashboardLayout({ role }: DashboardLayoutProps) {
       </div>
 
       {/* Floating bottom nav (mobile) */}
-      {role !== 'admin' && <BottomNav role={role} />}
+      <BottomNav role={role} />
     </div>
   );
 }

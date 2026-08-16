@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Car, CalendarPlus, MapPin, User, Bell, Clock, Route } from 'lucide-react';
+import { Home, Car, CalendarPlus, MapPin, User, Bell, Clock, Route, Radio, Navigation, Users } from 'lucide-react';
 
 interface NavItem {
   to: string;
@@ -24,18 +24,34 @@ const driverItems: NavItem[] = [
   { to: '/driver/profile', label: 'Profile', icon: User },
 ];
 
+const adminItems: NavItem[] = [
+  { to: '/admin', label: 'Home', icon: Home },
+  { to: '/admin/live-trips', label: 'Live', icon: Radio },
+  { to: '/admin/dispatch', label: 'Dispatch', icon: Navigation },
+  { to: '/admin/drivers', label: 'Drivers', icon: Users },
+  { to: '/admin/settings', label: 'Settings', icon: User },
+];
+
+const itemSets = {
+  customer: customerItems,
+  driver: driverItems,
+  admin: adminItems,
+} as const;
+
 /**
  * Floating bottom navigation — DriveRelay adaptation of the ResQNow MobileBottomNav.
  * Customer: Home / Vehicles / Book / Trips / Profile
  * Driver:   Home / Requests / Current Trip / History / Profile
+ * Admin:    Home / Live Trips / Dispatch / Drivers / Settings
  */
-export function BottomNav({ role }: { role: 'customer' | 'driver' }) {
+export function BottomNav({ role }: { role: 'customer' | 'driver' | 'admin' }) {
   const location = useLocation();
-  const items = role === 'driver' ? driverItems : customerItems;
+  const items = itemSets[role];
 
   const isActive = (to: string) => {
     if (to === '/dashboard') return location.pathname === '/dashboard';
     if (to === '/driver') return location.pathname === '/driver';
+    if (to === '/admin') return location.pathname === '/admin';
     return location.pathname.startsWith(to);
   };
 
