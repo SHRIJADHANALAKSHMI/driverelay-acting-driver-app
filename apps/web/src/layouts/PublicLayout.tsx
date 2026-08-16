@@ -45,7 +45,7 @@ export function PublicLayout() {
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
 
-          <Link to="/" className="nav-logo" id="nav-logo">
+          <Link to="/" className="nav-logo nav-logo-rule" id="nav-logo">
             Drive<span>Relay</span>
           </Link>
 
@@ -106,15 +106,13 @@ export function PublicLayout() {
         }}
       >
         <div className="container">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 'var(--space-8)',
-            }}
-          >
+          {/* Footer grid: .footer-grid class handles responsive columns
+              (1-col mobile → 2-col ≥640px → 4-col ≥1024px) via explicit
+              breakpoints instead of auto-fit minmax(200px, 1fr) which
+              could force overflow or zero-height on narrow viewports. */}
+          <div className="footer-grid">
             <div>
-              <div className="nav-logo" style={{ marginBottom: 'var(--space-4)' }}>
+              <div className="nav-logo nav-logo-rule" style={{ marginBottom: 'var(--space-4)' }}>
                 Drive<span>Relay</span>
               </div>
               <p className="text-sm" style={{ maxWidth: '280px' }}>

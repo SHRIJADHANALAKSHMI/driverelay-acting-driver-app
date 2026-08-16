@@ -9,7 +9,7 @@ export function HomePage() {
           padding: 'var(--space-24) 0 var(--space-20)',
           backgroundColor: 'var(--color-navy-950)',
           backgroundImage:
-            'radial-gradient(ellipse 70% 55% at 75% 0%, rgba(79, 70, 229, 0.22) 0%, transparent 60%)',
+            'radial-gradient(ellipse 70% 55% at 75% 0%, rgba(15, 111, 111, 0.28) 0%, transparent 60%)',
           color: 'var(--color-white)',
         }}
       >
@@ -40,7 +40,7 @@ export function HomePage() {
               >
                 Hand over the keys.
                 <br />
-                <span style={{ color: '#818cf8' }}>Keep control.</span>
+                <span style={{ color: '#4ec9c9' }}>Keep control.</span>
               </h1>
               <p
                 style={{
@@ -94,11 +94,11 @@ export function HomePage() {
                     position: 'relative',
                   }}
                 >
-                  {/* Route line */}
+                  {/* Route line — updated to teal brand color */}
                   <svg viewBox="0 0 400 260" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
                     <path
                       d="M 60 210 C 150 190, 200 120, 340 60"
-                      stroke="#6366F1"
+                      stroke="#0f6f6f"
                       strokeWidth="4"
                       strokeDasharray="2 10"
                       strokeLinecap="round"
@@ -108,16 +108,16 @@ export function HomePage() {
                   </svg>
                   {/* Pickup pin */}
                   <div style={{ position: 'absolute', left: 40, bottom: 36, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#4F46E5', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#0f6f6f', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
                     <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Coimbatore</span>
                   </div>
                   {/* Destination pin */}
                   <div style={{ position: 'absolute', right: 36, top: 28, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#DC2626', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#c0622e', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
                     <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Chennai</span>
                   </div>
                   {/* Driver marker */}
-                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #06B6D4', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
+                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #0f6f6f', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
                     🚙
                   </div>
                 </div>
@@ -126,15 +126,16 @@ export function HomePage() {
                 <div style={{ padding: 'var(--space-5)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                      <span className="badge badge-accent" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#4F46E5', display: 'inline-block', animation: 'pulse-dot 1.5s infinite' }} />
+                      {/* Branded live-trip indicator using status-live radar class */}
+                      <span className="badge badge-accent status-live" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span className="status-live-dot" />
                         TRIP IN PROGRESS
                       </span>
                     </div>
                     <span className="text-xs text-muted">ETA 12 min</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#4F46E5', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#0f6f6f', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
                     <div style={{ flex: 1 }}>
                       <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)', color: 'var(--color-text-primary)' }}>Arun Kumar</p>
                       <p className="text-xs text-muted" style={{ margin: 0 }}>Verified driver · ⭐ 4.9</p>
@@ -178,6 +179,8 @@ export function HomePage() {
                 }
                 .dr-hero-copy { text-align: center; }
                 .dr-hero-ctas { justify-content: center; }
+                /* Route line color updated to teal */
+                .dr-route-line { stroke: #0f6f6f; }
                 .dr-pillars {
                   display: grid;
                   grid-template-columns: 1fr;

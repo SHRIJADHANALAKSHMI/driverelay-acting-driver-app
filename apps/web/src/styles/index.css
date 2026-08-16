@@ -8,8 +8,10 @@
    · CLAYMORPHISM: soft dual shadows from a single top-left light
      source, generous radii, recessed inputs, pressed states that
      physically depress, and no reliance on 1px borders for shape.
-   · Soft navy / soft indigo / soft cyan palette on warm off-white.
-     Green is reserved for success states only.
+   · Slate Teal (#0f6f6f) + Copper Amber (#c0622e) palette on warm
+     off-white. Distinct brand identity: not indigo/purple/cyan AI-
+     SaaS. Not Rapido yellow, Swiggy orange, Zomato red, ResQNow
+     red/blue. Green is reserved for success states only.
    ═══════════════════════════════════════════════════════════════ */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -28,17 +30,21 @@
   --color-text-tertiary: #9a97a5;
   --color-text-inverse: #ffffff;
 
-  /* Color — Brand Core (soft electric indigo) */
-  --color-primary: #5753e0;
-  --color-primary-hover: #4a46c9;
-  --color-primary-dark: #3f3bb2;
-  --color-primary-light: #eae9fc;
-  --color-primary-muted: #cbcaf5;
-  --color-primary-glow: rgba(87, 83, 224, 0.22);
+  /* Color — Brand Core (slate teal — trust, safety, professional) */
+  --color-primary: #0f6f6f;
+  --color-primary-hover: #0d5f5f;
+  --color-primary-dark: #0a4f4f;
+  --color-primary-light: #e8f5f5;
+  --color-primary-muted: #b3dcdc;
+  --color-primary-glow: rgba(15, 111, 111, 0.22);
 
-  /* Color — Tech accent (soft cyan, used sparingly) */
-  --color-cyan: #0e94ad;
-  --color-cyan-light: #e5f5f8;
+  /* Color — Copper accent (human warmth, verified expertise) */
+  --color-copper: #c0622e;
+  --color-copper-hover: #a8521e;
+  --color-copper-dark: #8c4218;
+  --color-copper-light: #fdf0ea;
+  --color-copper-muted: #e8b49a;
+  --color-copper-glow: rgba(192, 98, 46, 0.22);
 
   /* Color — Navy / charcoal base (sidebar, hero) */
   --color-navy-950: #0b1020;
@@ -54,21 +60,21 @@
   --color-accent-hover: var(--color-primary-hover);
   --color-accent-glow: var(--color-primary-glow);
 
-  /* Persona — Customer */
+  /* Persona — Customer (teal primary) */
   --color-customer-primary: var(--color-primary);
   --color-customer-hover: var(--color-primary-hover);
   --color-customer-light: var(--color-primary-light);
 
-  /* Persona — Driver */
-  --color-driver-primary: var(--color-primary);
-  --color-driver-hover: var(--color-primary-hover);
-  --color-driver-light: var(--color-primary-light);
+  /* Persona — Driver (copper accent for operational warmth) */
+  --color-driver-primary: var(--color-copper);
+  --color-driver-hover: var(--color-copper-hover);
+  --color-driver-light: var(--color-copper-light);
 
   /* Gradients — restrained, never decorative */
-  --gradient-hero: radial-gradient(ellipse 80% 60% at 20% 0%, rgba(87, 83, 224, 0.3) 0%, transparent 60%),
-    linear-gradient(180deg, #0b1020 0%, #131a30 55%, #101b36 100%);
-  --gradient-card-glow: radial-gradient(circle at 50% 0%, rgba(87, 83, 224, 0.06) 0%, transparent 70%);
-  --gradient-accent: linear-gradient(135deg, #5753e0 0%, #6a67ea 55%, #0e94ad 120%);
+  --gradient-hero: radial-gradient(ellipse 80% 60% at 20% 0%, rgba(15, 111, 111, 0.35) 0%, transparent 60%),
+    linear-gradient(180deg, #0b1020 0%, #0d1a1a 55%, #0a1515 100%);
+  --gradient-card-glow: radial-gradient(circle at 50% 0%, rgba(15, 111, 111, 0.06) 0%, transparent 70%);
+  --gradient-accent: linear-gradient(135deg, #0f6f6f 0%, #1a9090 55%, #c0622e 140%);
 
   /* Color — Hairline dividers (tables / rows only, never card shape) */
   --color-border: #e2e0d8;
@@ -326,14 +332,34 @@ p {
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #6360ea 0%, var(--color-primary) 100%);
+  background: linear-gradient(160deg, #1a8a8a 0%, var(--color-primary) 60%, #0a5252 100%);
   color: var(--color-text-inverse);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shimmer sweep — distinctive CTA hover treatment */
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.18) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-primary:hover:not(:disabled)::after {
+  left: 140%;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #6d6aee 0%, var(--color-primary-hover) 100%);
-  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background: linear-gradient(160deg, #1f9e9e 0%, var(--color-primary-hover) 60%, #0d5f5f 100%);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 20px var(--color-primary-glow);
   transform: translateY(-1px);
 }
 
@@ -401,17 +427,27 @@ p {
   border-radius: var(--radius-full);
 }
 
-/* Legacy persona button classes — solid soft indigo */
-.btn-customer,
-.btn-driver {
-  background: linear-gradient(180deg, #6360ea 0%, var(--color-primary) 100%);
+/* Persona button classes — teal for customer, copper for driver */
+.btn-customer {
+  background: linear-gradient(160deg, #1a8a8a 0%, var(--color-primary) 60%, #0a5252 100%);
   color: #ffffff;
-  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
-.btn-customer:hover:not(:disabled),
-.btn-driver:hover:not(:disabled) {
+.btn-customer:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-driver {
+  background: linear-gradient(160deg, #d4773a 0%, var(--color-copper) 60%, #8c4218 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-driver:hover:not(:disabled) {
+  background: var(--color-copper-hover);
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
 }
@@ -722,7 +758,7 @@ button.card:hover {
 }
 
 .sidebar-brand .nav-logo span {
-  color: #8f8cf8;
+  color: #4ec9c9;
 }
 
 .sidebar-brand p {
@@ -758,9 +794,9 @@ button.card:hover {
 
 .sidebar-link.active {
   color: var(--color-white);
-  background: linear-gradient(180deg, #6360ea 0%, var(--color-primary) 100%);
+  background: linear-gradient(160deg, #1a8a8a 0%, var(--color-primary) 60%, #0a5252 100%);
   font-weight: var(--font-semibold);
-  box-shadow: 0 6px 16px -6px rgba(87, 83, 224, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 16px -6px rgba(15, 111, 111, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .main-content {
@@ -1280,6 +1316,91 @@ tr:hover td {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* ─── Footer grid — responsive columns (mobile-first) ─────────────
+   Base (mobile): single column stack.
+   ≥640px: 2-column pairs.
+   ≥1024px: 4-column full-row.
+   Uses explicit breakpoints instead of auto-fit minmax to guarantee
+   no horizontal overflow or zero-height columns at any viewport.
+   ─────────────────────────────────────────────────────────────── */
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+@media (min-width: 640px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ─── Live status indicator — branded "trip in progress" ───────────
+   The radar-ping keyframe already exists. `.status-live` is the
+   container for the pulsing dot + ring that signals an active trip.
+   Used in the hero mockup, trip pages, and admin live-trips view.
+   ─────────────────────────────────────────────────────────────── */
+.status-live {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-live-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+.status-live-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+}
+
+.status-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  animation: radarPulse 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+  opacity: 0.7;
+}
+
+/* ─── Wordmark micro-rule — "Drive | Relay" separator ──────────────
+   A 1px×12px copper-tinted vertical rule between the two halves of
+   the wordmark, replacing the generic two-tone-text-only treatment.
+   Applied as a CSS ::after on .nav-logo-rule (not every nav-logo
+   to avoid breaking the sidebar, which already has its own treatment).
+   ─────────────────────────────────────────────────────────────── */
+.nav-logo-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.nav-logo-rule::before {
+  content: '';
+  display: inline-block;
+  width: 1.5px;
+  height: 14px;
+  background: linear-gradient(to bottom, transparent, var(--color-copper), transparent);
+  margin: 0 3px;
+  opacity: 0.55;
+  vertical-align: middle;
 }
 
 /* ─── Reduced motion — respect OS-level preference ─────────────

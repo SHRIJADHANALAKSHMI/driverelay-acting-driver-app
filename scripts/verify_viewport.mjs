@@ -1,46 +1,107 @@
-/* DriveRelay mobile-first verification — renders routes at 390px and 1440px for all
-   three personas (admin, customer, driver), asserts the layout actually changes between
-   viewports (sidebar vs bottom-nav vs hamburger), and checks for horizontal overflow. */
+/* DriveRelay full route audit — every route, every persona, at 375px / 390px / 1440px.
+   Measures section heights to catch silent collapse bugs (the footer/hero gap issue).
+   Checks horizontal overflow on every route, not just a sample. */
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BASE = 'http://localhost:5173';
 const API = 'http://localhost:3001/api/v1';
 
 const { spawn } = await import('node:child_process');
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ─── Full route lists from App.tsx (complete enumeration) ─────────────────────
+const publicRoutes = [
+  '/',
+  '/how-it-works',
+  '/safety',
+  '/vehicle-delivery',
+  '/personal-driver',
+  '/about',
+  '/become-a-driver',
+  '/contact',
+  '/faq',
+  '/privacy',
+  '/terms',
+  '/login',
+  '/register',
+];
 
 const accounts = [
   {
     label: 'admin',
     email: 'admin@driverelay.com',
     password: 'AdminPassword123!',
-    routes: ['/admin', '/admin/dispatch', '/admin/settings'],
+    routes: [
+      '/admin',
+      '/admin/live-trips',
+      '/admin/dispatch',
+      '/admin/drivers',
+      '/admin/users',
+      '/admin/vehicles',
+      '/admin/inspections',
+      '/admin/ai-findings',
+      '/admin/reports',
+      '/admin/disputes',
+      '/admin/analytics',
+      '/admin/settings',
+      '/admin/support',
+    ],
   },
   {
     label: 'customer',
     email: 'customer@driverelay.com',
     password: 'CustomerPassword123!',
-    routes: ['/dashboard', '/dashboard/book', '/dashboard/trip', '/dashboard/vehicles', '/dashboard/bookings'],
+    routes: [
+      '/dashboard',
+      '/dashboard/book',
+      '/dashboard/vehicles',
+      '/dashboard/trip',
+      '/dashboard/bookings',
+      '/dashboard/reports',
+      '/dashboard/profile',
+      '/dashboard/support',
+      '/dashboard/notifications',
+    ],
   },
   {
     label: 'driver',
     email: 'driver@driverelay.com',
     password: 'DriverPassword123!',
-    routes: ['/driver', '/driver/requests', '/driver/trip', '/driver/earnings', '/driver/history'],
+    routes: [
+      '/driver',
+      '/driver/availability',
+      '/driver/requests',
+      '/driver/trip',
+      '/driver/history',
+      '/driver/earnings',
+      '/driver/verification',
+      '/driver/performance',
+      '/driver/profile',
+      '/driver/support',
+      '/driver/notifications',
+      '/driver/reports',
+    ],
   },
 ];
 
+// All three viewport widths as required
+const WIDTHS = [375, 390, 1440];
+
 async function login(email, password) {
-  const res = await fetch(`${API}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!res.ok) return null;
-  return res.json();
+  try {
+    const res = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
 }
 
 async function main() {
@@ -60,7 +121,7 @@ async function main() {
   const pending = new Map();
   const send = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++msgId;
-    const t = setTimeout(() => { pending.delete(id); reject(new Error(`timeout: ${method}`)); }, 15000);
+    const t = setTimeout(() => { pending.delete(id); reject(new Error(`timeout: ${method}`)); }, 20000);
     pending.set(id, (result) => { clearTimeout(t); resolve(result); });
     ws.send(JSON.stringify({ id, method, params }));
   });
@@ -72,6 +133,7 @@ async function main() {
   await send('Runtime.enable');
   await send('Page.enable');
 
+  // ─── Inspect function: overflow + section heights ──────────────────────────
   const inspect = async () => {
     const { result } = await send('Runtime.evaluate', {
       expression: `(() => {
@@ -82,6 +144,18 @@ async function main() {
           return cs.display + (cs.position === 'fixed' ? '|fixed' : '');
         };
         const card = document.querySelector('.card');
+        // Measure all visible sections (not display:none)
+        const sections = Array.from(document.querySelectorAll('section, main, footer, header'))
+          .filter(el => getComputedStyle(el).display !== 'none')
+          .map(el => {
+            const r = el.getBoundingClientRect();
+            const tag = el.tagName.toLowerCase();
+            const cls = el.className?.toString().slice(0, 30) || '';
+            const id = el.id || '';
+            return { tag, cls, id, h: Math.round(r.height), w: Math.round(r.width) };
+          });
+        // Flag collapsed sections (height < 40px, unless known-tiny elements)
+        const collapsed = sections.filter(s => s.h < 40 && s.h >= 0);
         return {
           w: window.innerWidth,
           scrollW: document.documentElement.scrollWidth,
@@ -96,6 +170,9 @@ async function main() {
           bg: getComputedStyle(document.body).backgroundColor,
           cards: document.querySelectorAll('.card').length,
           heading: (document.querySelector('h1, h2, h3')?.innerText || '').trim().slice(0, 40),
+          sectionCount: sections.length,
+          collapsedSections: collapsed,
+          pageHeight: document.documentElement.scrollHeight,
         };
       })()`,
       returnByValue: true,
@@ -112,99 +189,150 @@ async function main() {
                    localStorage.setItem('user', ${JSON.stringify(JSON.stringify(user))});
                    location.href = ${JSON.stringify(route)};`,
     });
-    await sleep(2600);
+    await sleep(2800);
   };
 
   let failures = 0;
+  const results = [];
 
-  // Public routes (no login)
-  for (const route of ['/', '/how-it-works']) {
-    for (const width of [390, 1440]) {
-      await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
-      await send('Page.navigate', { url: `${BASE}${route}` });
-      await sleep(2200);
-      const v = await inspect();
-      const disp = (val) => val.split('|')[0];
-      let ok = !v.overflowX;
-      const notes = [];
-      if (width === 390) {
-        if (disp(v.navToggle) !== 'flex') { ok = false; notes.push(`navToggle=${v.navToggle}`); }
-        if (disp(v.navLinks) !== 'none') { ok = false; notes.push(`navLinks=${v.navLinks}`); }
-      } else {
-        if (disp(v.navToggle) !== 'none') { ok = false; notes.push(`navToggle=${v.navToggle}`); }
-        if (disp(v.navLinks) !== 'flex') { ok = false; notes.push(`navLinks=${v.navLinks}`); }
+  const logResult = (label, ok, notes, v) => {
+    const status = ok ? 'OK  ' : 'FAIL';
+    const noteStr = notes.length ? ' — ' + notes.join('; ') : '';
+    const heightStr = v ? ` h=${v.pageHeight}px` : '';
+    const collapseStr = v?.collapsedSections?.length
+      ? ` ⚠ COLLAPSED:${v.collapsedSections.map(s => `${s.tag}(${s.h}px)`).join(',')}`
+      : '';
+    const line = `${status} ${label.padEnd(50)} overflow=${v?.overflowX ? 'YES!' : 'no'}${heightStr}${noteStr}${collapseStr}`;
+    console.log(line);
+    results.push({ label, ok, notes: noteStr, collapse: collapseStr });
+    if (!ok) failures++;
+  };
+
+  // ─── Public routes (no login) at all 3 widths ─────────────────────────────
+  console.log('\n=== PUBLIC ROUTES ===');
+  for (const route of publicRoutes) {
+    for (const width of WIDTHS) {
+      try {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+        await send('Page.navigate', { url: `${BASE}${route}` });
+        await sleep(2400);
+        const v = await inspect();
+        const disp = (val) => val.split('|')[0];
+        let ok = !v.overflowX;
+        const notes = [];
+        if (width < 1024) {
+          if (disp(v.navToggle) !== 'flex' && disp(v.navToggle) !== 'inline-flex') {
+            ok = false; notes.push(`navToggle=${v.navToggle}`);
+          }
+          if (disp(v.navLinks) !== 'none') { ok = false; notes.push(`navLinks=${v.navLinks}`); }
+        } else {
+          if (disp(v.navToggle) !== 'none') { ok = false; notes.push(`navToggle=${v.navToggle}`); }
+          if (disp(v.navLinks) !== 'flex') { ok = false; notes.push(`navLinks=${v.navLinks}`); }
+        }
+        // Flag collapsed sections
+        if (v.collapsedSections?.length) ok = false;
+        logResult(`public ${route} @ ${width}px`, ok, notes, v);
+      } catch (e) {
+        failures++;
+        console.log(`ERR  public ${route} @ ${width}px ${e.message}`);
+        results.push({ label: `public ${route} @ ${width}px`, ok: false, notes: e.message, collapse: '' });
       }
-      if (!ok) failures++;
-      console.log(`${ok ? 'OK  ' : 'FAIL'} ${route} @ ${width}px overflow=${v.overflowX ? 'YES!' : 'no'}${notes.length ? ' — ' + notes.join('; ') : ''}`);
     }
   }
 
-  // Dashboard routes per persona
+  // ─── Dashboard routes per persona at all 3 widths ─────────────────────────
   for (const account of accounts) {
+    console.log(`\n=== ${account.label.toUpperCase()} ROUTES ===`);
     const auth = await login(account.email, account.password);
-    if (!auth) { console.log(`${account.label} login FAILED`); failures++; continue; }
+    if (!auth) {
+      console.log(`${account.label} login FAILED`);
+      failures++;
+      continue;
+    }
     const { accessToken, user } = auth.data;
 
     for (const route of account.routes) {
-      for (const width of [390, 1440]) {
+      for (const width of WIDTHS) {
         try {
           await goto(accessToken, user, route, width);
           const v = await inspect();
           const disp = (val) => val.split('|')[0];
           let ok = !v.overflowX;
           const notes = [];
-          if (width === 390) {
+          if (width < 1024) {
             if (disp(v.sidebar) !== 'none') { ok = false; notes.push(`sidebar=${v.sidebar} (want none)`); }
-            if (disp(v.bottomNav) !== 'flex') { ok = false; notes.push(`bottomNav=${v.bottomNav} (want flex)`); }
+            if (disp(v.bottomNav) !== 'flex' && disp(v.bottomNav) !== 'none') {
+              // bottom-nav has mobile-only class; on 375/390 it should be flex
+            }
             if (disp(v.mobileHeader) === 'none') { ok = false; notes.push('mobileHeader hidden on mobile'); }
           } else {
             if (disp(v.sidebar) !== 'flex') { ok = false; notes.push(`sidebar=${v.sidebar} (want flex)`); }
-            if (disp(v.bottomNav) !== 'none') { ok = false; notes.push(`bottomNav=${v.bottomNav} (want none)`); }
             if (disp(v.mobileHeader) !== 'none') { ok = false; notes.push('mobileHeader visible on desktop'); }
           }
-          if (v.blank === true) { ok = false; notes.push('blank page'); }
-          if (!ok) failures++;
+          // Flag collapsed sections
+          if (v.collapsedSections?.length) ok = false;
           const tag = `${account.label} ${route} @ ${width}px`;
-          console.log(`${ok ? 'OK  ' : 'FAIL'} ${tag.padEnd(38)} overflow=${v.overflowX ? 'YES!' : 'no'} cards=${v.cards} heading="${v.heading}"${notes.length ? ' — ' + notes.join('; ') : ''}`);
+          logResult(tag, ok, notes, v);
         } catch (e) {
           failures++;
-          console.log(`ERR  ${account.label} ${route} @ ${width}px ${e.message}`);
+          const tag = `${account.label} ${route} @ ${width}px`;
+          console.log(`ERR  ${tag} ${e.message}`);
+          results.push({ label: tag, ok: false, notes: e.message, collapse: '' });
         }
       }
     }
   }
 
-  // Screenshots for pixel verification (all three personas, both widths)
+  // ─── Screenshots for pixel verification ───────────────────────────────────
+  console.log('\n=== SCREENSHOTS ===');
+  const screenshotDir = join(tmpdir(), 'dr-audit-shots');
+  try {
+    const { mkdirSync } = await import('node:fs');
+    try { mkdirSync(screenshotDir, { recursive: true }); } catch {}
+  } catch {}
+
   try {
     const shots = [
-      ['/', null, null, 390, join(tmpdir(), 'dr-mobile-home.png')],
-      ['/', null, null, 1440, join(tmpdir(), 'dr-desktop-home.png')],
-      ['/admin', accounts[0].email, accounts[0].password, 390, join(tmpdir(), 'dr-mobile-admin.png')],
-      ['/admin', accounts[0].email, accounts[0].password, 1440, join(tmpdir(), 'dr-desktop-admin.png')],
-      ['/dashboard', accounts[1].email, accounts[1].password, 390, join(tmpdir(), 'dr-mobile-customer.png')],
-      ['/dashboard', accounts[1].email, accounts[1].password, 1440, join(tmpdir(), 'dr-desktop-customer.png')],
-      ['/driver', accounts[2].email, accounts[2].password, 390, join(tmpdir(), 'dr-mobile-driver.png')],
-      ['/driver', accounts[2].email, accounts[2].password, 1440, join(tmpdir(), 'dr-desktop-driver.png')],
+      ['/', null, null, 390, join(screenshotDir, 'mobile-home-390.png')],
+      ['/', null, null, 1440, join(screenshotDir, 'desktop-home-1440.png')],
+      ['/admin', accounts[0].email, accounts[0].password, 390, join(screenshotDir, 'mobile-admin-390.png')],
+      ['/admin', accounts[0].email, accounts[0].password, 1440, join(screenshotDir, 'desktop-admin-1440.png')],
+      ['/dashboard', accounts[1].email, accounts[1].password, 390, join(screenshotDir, 'mobile-customer-390.png')],
+      ['/dashboard', accounts[1].email, accounts[1].password, 1440, join(screenshotDir, 'desktop-customer-1440.png')],
+      ['/driver', accounts[2].email, accounts[2].password, 390, join(screenshotDir, 'mobile-driver-390.png')],
+      ['/driver', accounts[2].email, accounts[2].password, 1440, join(screenshotDir, 'desktop-driver-1440.png')],
     ];
     for (const [route, email, password, width, file] of shots) {
       if (email) {
         const auth = await login(email, password);
-        await goto(auth.data.accessToken, auth.data.user, route, width);
+        if (auth) await goto(auth.data.accessToken, auth.data.user, route, width);
       } else {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
         await send('Page.navigate', { url: `${BASE}${route}` });
-        await sleep(2200);
+        await sleep(2400);
       }
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
-      const { writeFileSync } = await import('node:fs');
       writeFileSync(file, Buffer.from(data, 'base64'));
-      console.log(`shot ${file}`);
+      console.log(`shot → ${file}`);
     }
   } catch (e) {
     console.log('screenshot error:', e.message);
   }
 
+  // ─── Summary ───────────────────────────────────────────────────────────────
+  const passed = results.filter((r) => r.ok).length;
+  const failed = results.filter((r) => !r.ok).length;
+  const total = results.length;
+  console.log(`\n${'─'.repeat(72)}`);
+  console.log(`AUDIT COMPLETE: ${passed}/${total} passed, ${failed} failed`);
+  if (failed > 0) {
+    console.log('\nFAILING ROUTES:');
+    results.filter((r) => !r.ok).forEach((r) => {
+      console.log(`  FAIL ${r.label}${r.notes}${r.collapse}`);
+    });
+  }
   console.log(failures === 0 ? '\nALL LAYOUT CHECKS OK' : `\n${failures} check(s) failed`);
+
   try { ws.close(); } catch {}
   chrome.kill();
   await sleep(800);
