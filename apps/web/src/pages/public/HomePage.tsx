@@ -157,7 +157,7 @@ export function HomePage() {
                 }}
               >
                 <p className="text-xs" style={{ margin: 0, fontWeight: 'var(--font-semibold)' }}>AI Inspection</p>
-                <p className="text-xs text-muted" style={{ margin: 0 }}>13/13 photos ✓</p>
+                <p className="text-xs text-muted" style={{ margin: 0 }}>All photos captured ✓</p>
               </div>
 
               <style>{`

@@ -277,19 +277,31 @@ export function AdminBookingDetailPage() {
             <p className="text-sm text-muted">No state transitions recorded yet.</p>
           ) : (
             <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
-              {booking.events.map((evt) => (
-                <div key={evt.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-3)', backgroundColor: 'var(--gray-50)', borderRadius: 'var(--radius-md)' }}>
-                  <div>
-                    <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)' }}>
-                      <span style={{ color: 'var(--color-text-secondary)' }}>{evt.fromState}</span> → <span style={{ color: 'var(--color-accent)' }}>{evt.toState}</span>
-                    </p>
+              {booking.events.map((evt) => {
+                const meta = typeof evt.metadata === 'object' && evt.metadata !== null ? evt.metadata as Record<string, unknown> : {};
+                const isForced = meta.isForcedAdminCancel === true;
+                const midWarn = meta.midTripWarning as string | undefined;
+                return (
+                  <div key={evt.id} style={{ padding: 'var(--space-3)', backgroundColor: isForced ? 'var(--color-warning-light)' : 'var(--gray-50)', borderRadius: 'var(--radius-md)', border: isForced ? '1px solid var(--color-warning)' : '1px solid transparent' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)' }}>
+                        {isForced && <span style={{ color: 'var(--color-warning-dark)', marginRight: 'var(--space-1)' }}>⚠ </span>}
+                        <span style={{ color: 'var(--color-text-secondary)' }}>{evt.fromState}</span> → <span style={{ color: isForced ? 'var(--color-danger)' : 'var(--color-accent)' }}>{evt.toState}</span>
+                        {isForced && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-warning-dark)', marginLeft: 'var(--space-2)' }}>Admin override</span>}
+                      </p>
+                      <span className="text-xs text-muted">{formatDateTime(evt.createdAt)}</span>
+                    </div>
                     <p className="text-xs text-muted" style={{ margin: 'var(--space-1) 0 0' }}>
-                      Triggered by: {evt.triggeredBy} {evt.metadata ? `· ${JSON.stringify(evt.metadata)}` : ''}
+                      Triggered by: {evt.triggeredBy}
                     </p>
+                    {midWarn && (
+                      <p className="text-xs" style={{ margin: 'var(--space-1) 0 0', color: 'var(--color-warning-dark)', fontStyle: 'italic' }}>
+                        {midWarn}
+                      </p>
+                    )}
                   </div>
-                  <span className="text-xs text-muted">{formatDateTime(evt.createdAt)}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -298,11 +310,22 @@ export function AdminBookingDetailPage() {
       {/* Cancel Modal */}
       {showCancelModal && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
-          <div className="card" style={{ width: '100%', maxWidth: 460 }}>
+          <div className="card" style={{ width: '100%', maxWidth: 480 }}>
             <div className="card-header">
-              <h4 style={{ margin: 0, color: 'var(--color-danger)' }}>Cancel Booking #{booking.id.slice(0, 8)}</h4>
+              <h4 style={{ margin: 0, color: 'var(--color-danger)' }}>Force Cancel Booking #{booking.id.slice(0, 8)}</h4>
             </div>
             <div className="card-body">
+              {['DRIVER_EN_ROUTE','DRIVER_ARRIVED','INSPECTION_PENDING','INSPECTION_COMPLETED',
+                'HANDOVER_PENDING','VEHICLE_HANDED_OVER','TRIP_STARTED','TRIP_IN_PROGRESS',
+                'TRIP_PAUSED','DESTINATION_REACHED','FINAL_INSPECTION_PENDING','FINAL_INSPECTION_COMPLETED'
+              ].includes(booking.status) && (
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', backgroundColor: 'var(--color-warning-light)', border: '1px solid var(--color-warning)', borderRadius: 'var(--radius-md)', padding: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+                  <span style={{ color: 'var(--color-warning-dark)', fontSize: 18, flexShrink: 0 }}>⚠</span>
+                  <p className="text-xs" style={{ margin: 0, color: 'var(--color-warning-dark)' }}>
+                    <strong>Mid-trip override:</strong> Booking is currently in <strong>{booking.status}</strong>. The physical vehicle may already be in transit. Ensure manual reconciliation with the driver before cancelling.
+                  </p>
+                </div>
+              )}
               <p className="text-sm" style={{ marginBottom: 'var(--space-3)' }}>
                 This will immediately transition the booking to <strong>CANCELLED</strong> and notify both parties.
               </p>
@@ -317,7 +340,7 @@ export function AdminBookingDetailPage() {
               <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
                 <button className="btn btn-secondary" onClick={() => setShowCancelModal(false)} disabled={isProcessing}>Close</button>
                 <button className="btn btn-danger" onClick={handleCancelBooking} disabled={isProcessing}>
-                  {isProcessing ? 'Processing…' : 'Confirm Cancellation'}
+                  {isProcessing ? 'Processing…' : 'Confirm Force Cancellation'}
                 </button>
               </div>
             </div>

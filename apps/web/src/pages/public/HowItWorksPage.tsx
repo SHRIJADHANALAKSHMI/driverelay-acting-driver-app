@@ -25,7 +25,7 @@ export function HowItWorksPage() {
             {
               num: '03',
               title: 'Complete the vehicle inspection',
-              desc: 'Our guided 13-point photo inspection walks you through capturing standardized photographs. AI validates image quality in real time.',
+              desc: 'Our guided photo inspection walks you through capturing standardized photographs tailored to your vehicle type. AI validates image quality in real time.',
             },
             {
               num: '04',
@@ -45,7 +45,7 @@ export function HowItWorksPage() {
             {
               num: '07',
               title: 'Final inspection at destination',
-              desc: 'Upon arrival, the driver completes a final 13-point inspection. AI compares before and after photographs automatically.',
+              desc: 'Upon arrival, the driver completes a final photo inspection (matching the angles captured at the start). AI compares before and after photographs automatically.',
             },
             {
               num: '08',

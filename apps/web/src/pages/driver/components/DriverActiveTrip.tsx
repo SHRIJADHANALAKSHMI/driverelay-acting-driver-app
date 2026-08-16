@@ -256,7 +256,7 @@ export function DriverActiveTrip({ activeTrip, onChanged }: DriverActiveTripProp
           {['INSPECTION_COMPLETED', 'HANDOVER_PENDING', 'VEHICLE_HANDED_OVER'].includes(status) && (
             <div style={{ display: 'grid', gap: 'var(--space-2)', marginTop: 'var(--space-4)', backgroundColor: 'var(--color-success-light)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)' }}>
               <p className="text-xs" style={{ margin: 0, fontWeight: 'var(--font-semibold)', color: 'var(--color-success)' }}>
-                <CheckCircle2 size={12} style={{ display: 'inline-block', verticalAlign: 'middle' }} /> Customer inspection: completed · 13/13 photos
+                <CheckCircle2 size={12} style={{ display: 'inline-block', verticalAlign: 'middle' }} /> Customer inspection: completed · all photos captured
               </p>
               <p className="text-xs" style={{ margin: 0, color: status === 'INSPECTION_COMPLETED' ? 'var(--color-warning)' : 'var(--color-success)', fontWeight: status === 'INSPECTION_COMPLETED' ? 'var(--font-semibold)' : 'var(--font-normal)' }}>
                 {status === 'INSPECTION_COMPLETED' ? <>Driver inspection: pending</> : <>Driver inspection: completed ✓</>}

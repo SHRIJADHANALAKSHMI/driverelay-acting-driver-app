@@ -36,7 +36,7 @@ const STEP_LABELS: Record<string, { label: string; sub: string }> = {
   DRIVER_EN_ROUTE: { label: 'Driver en route', sub: 'Heading to the pickup location' },
   DRIVER_ARRIVED: { label: 'Driver arrived', sub: 'At the pickup location' },
   INSPECTION_PENDING: { label: 'Vehicle inspection', sub: 'Guided photo inspection' },
-  INSPECTION_COMPLETED: { label: 'Inspection complete', sub: 'All 13 photos captured' },
+  INSPECTION_COMPLETED: { label: 'Inspection complete', sub: 'All photos captured & verified' },
   HANDOVER_PENDING: { label: 'Handover', sub: 'Customer + driver confirmation' },
   VEHICLE_HANDED_OVER: { label: 'Vehicle handed over', sub: 'Keys exchanged, trip begins' },
   TRIP_STARTED: { label: 'Trip started', sub: 'Live tracking enabled' },

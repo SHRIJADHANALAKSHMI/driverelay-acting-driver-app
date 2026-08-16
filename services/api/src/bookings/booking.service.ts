@@ -215,12 +215,20 @@ export class BookingService {
     if (isDriver && booking.driverId !== actorDriverId) throw new NotFoundError('Booking not found');
 
     // State machine validation
+    // Admins can force-cancel from any non-terminal state except TRIP_COMPLETED/REPORT_READY/DISPUTED
+    // (those go through dispute resolution path)
+    const ADMIN_CANCEL_BLOCKED_FROM = ['TRIP_COMPLETED', 'REPORT_PROCESSING', 'REPORT_READY', 'DISPUTED', 'CANCELLED'];
+    const isAdminCancelOverride =
+      isAdmin &&
+      toState === 'CANCELLED' &&
+      !ADMIN_CANCEL_BLOCKED_FROM.includes(booking.status);
+
     const allowed = BOOKING_TRANSITIONS[booking.status] ?? [];
-    if (!allowed.includes(toState)) {
+    if (!allowed.includes(toState) && !isAdminCancelOverride) {
       throw new ConflictError(`Cannot transition booking from ${booking.status} to ${toState}`);
     }
 
-    // Cancellation requires reason from customer
+    // Cancellation requires reason from customer; admin override gets a default note
     if (toState === 'CANCELLED' && !isAdmin) {
       if (!metadata?.reason) throw new BadRequestError('Cancellation reason is required');
     }
@@ -228,11 +236,19 @@ export class BookingService {
     const fromState = booking.status;
     const now = new Date();
 
+    // Track whether this is a forced admin override (not a normal state-machine cancel)
+    const MID_TRIP_STATES = [
+      'DRIVER_EN_ROUTE', 'DRIVER_ARRIVED', 'INSPECTION_PENDING', 'INSPECTION_COMPLETED',
+      'HANDOVER_PENDING', 'VEHICLE_HANDED_OVER', 'TRIP_STARTED', 'TRIP_IN_PROGRESS',
+      'TRIP_PAUSED', 'DESTINATION_REACHED', 'FINAL_INSPECTION_PENDING', 'FINAL_INSPECTION_COMPLETED',
+    ];
+    const isMidTripAdminCancel = isAdminCancelOverride && MID_TRIP_STATES.includes(fromState);
+
     await db.transaction(async (tx) => {
       const updates: Record<string, unknown> = { status: toState, updatedAt: now };
       if (toState === 'CANCELLED') {
         updates.cancelledAt = now;
-        updates.cancellationReason = (metadata?.reason as string) ?? null;
+        updates.cancellationReason = (metadata?.reason as string) ?? (isAdmin ? 'Cancelled by admin override' : null);
       }
       await tx.update(bookings).set(updates).where(eq(bookings.id, bookingId));
 
@@ -242,7 +258,13 @@ export class BookingService {
         fromState,
         toState,
         triggeredBy: isDriver && actorDriverId ? actorDriverId : actorUserId,
-        metadata: metadata ?? null,
+        metadata: {
+          ...(typeof metadata === 'object' && metadata !== null ? metadata : {}),
+          ...(isAdminCancelOverride ? { isForcedAdminCancel: true } : {}),
+          ...(isMidTripAdminCancel ? {
+            midTripWarning: `Booking was force-cancelled by admin from state '${fromState}'. Physical vehicle handover may require manual reconciliation.`,
+          } : {}),
+        },
       });
     });
 

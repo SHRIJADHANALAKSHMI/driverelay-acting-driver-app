@@ -98,7 +98,7 @@ export function DashboardLayout({ role }: DashboardLayoutProps) {
   const isRoot = location.pathname === '/dashboard' || location.pathname === '/driver' || location.pathname === '/admin';
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-persona={role}>
       {/* Mobile sticky header */}
       <MobileHeader title={currentTitle} showBack={!isRoot} support={role !== 'admin'} />
 

@@ -17,7 +17,7 @@ export function SafetyPage() {
         </StaticCard>
         <StaticCard title="Before/after vehicle inspection">
           <p className="text-sm">
-            A guided 13-photo inspection documents your vehicle before handover, at handover, and on completion. AI compares the photos and flags possible changes — never making unsafe assertions about who caused them.
+            A guided photo inspection documents your vehicle before handover, at handover, and on completion. The number of photos is tailored to your vehicle type. AI compares the photos and flags possible changes — never making unsafe assertions about who caused them.
           </p>
         </StaticCard>
         <StaticCard title="Live GPS tracking">
@@ -53,7 +53,7 @@ export function VehicleDeliveryPage() {
           <p className="text-sm">Select your vehicle, pickup location and destination. Get a transparent estimate before you commit.</p>
         </StaticCard>
         <StaticCard title="2. AI-guided inspection">
-          <p className="text-sm">You capture 13 photos of your vehicle with our guided inspection. Odometer reading recorded with OCR confidence.</p>
+          <p className="text-sm">You capture a set of guided photos of your vehicle — the count is tailored to your vehicle type (e.g. fewer angles for a bike than for a car). Odometer reading recorded with OCR confidence.</p>
         </StaticCard>
         <StaticCard title="3. Driver handover">
           <p className="text-sm">A verified driver arrives, repeats the inspection, and both sides confirm the handover.</p>
@@ -194,7 +194,7 @@ export function FaqPage() {
       />
       <StaticSection title="Booking & trips">
         <StaticCard title="How does vehicle delivery work?">
-          <p className="text-sm">You book a delivery, complete a guided 13-photo inspection, hand over the keys to a verified driver, and track your vehicle live. On arrival the final inspection is compared with the before photos and an AI trip report is generated.</p>
+          <p className="text-sm">You book a delivery, complete a guided photo inspection (the number of photos is tailored to your vehicle type), hand over the keys to a verified driver, and track your vehicle live. On arrival the final inspection is compared with the before photos and an AI trip report is generated.</p>
         </StaticCard>
         <StaticCard title="Can I schedule a trip in advance?">
           <p className="text-sm">Yes. Choose a date and time during booking, and we'll start matching a driver ahead of the scheduled pickup.</p>

@@ -161,6 +161,37 @@
   --header-height: 64px;
 }
 
+/* ─── Persona-scoped accent tokens ───────────────────────────────────────── */
+/* Customer persona — Warm Coral / Sunset Amber */
+[data-persona="customer"] {
+  --color-accent:       #ff5a36;
+  --color-accent-dark:  #c94220;
+  --color-accent-light: #fff5f2;
+  --color-accent-muted: #ffe0d9;
+  --color-accent-hover: #e04825;
+  --color-accent-glow:  rgba(255, 90, 54, 0.22);
+}
+
+/* Driver persona — Electric Cobalt / Deep Indigo */
+[data-persona="driver"] {
+  --color-accent:       #2563eb;
+  --color-accent-dark:  #1e4fbf;
+  --color-accent-light: #eff6ff;
+  --color-accent-muted: #dbeafe;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-glow:  rgba(37, 99, 235, 0.22);
+}
+
+/* Admin persona — Precision Emerald / Midnight Slate */
+[data-persona="admin"] {
+  --color-accent:       #10b981;
+  --color-accent-dark:  #047857;
+  --color-accent-light: #ecfdf5;
+  --color-accent-muted: #d1fae5;
+  --color-accent-hover: #059669;
+  --color-accent-glow:  rgba(16, 185, 129, 0.22);
+}
+
 /* ─── Reset ─── */
 *,
 *::before,
