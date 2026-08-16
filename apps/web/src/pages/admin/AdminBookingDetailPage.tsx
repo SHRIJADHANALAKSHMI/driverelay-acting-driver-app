@@ -309,8 +309,8 @@ export function AdminBookingDetailPage() {
 
       {/* Cancel Modal */}
       {showCancelModal && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
-          <div className="card" style={{ width: '100%', maxWidth: 480 }}>
+        <div role="dialog" aria-modal="true" aria-label="Force cancel booking" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
+          <div className="card" style={{ width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}>
             <div className="card-header">
               <h4 style={{ margin: 0, color: 'var(--color-danger)' }}>Force Cancel Booking #{booking.id.slice(0, 8)}</h4>
             </div>
@@ -350,8 +350,8 @@ export function AdminBookingDetailPage() {
 
       {/* Reassign Driver Modal */}
       {showReassignModal && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
-          <div className="card" style={{ width: '100%', maxWidth: 460 }}>
+        <div role="dialog" aria-modal="true" aria-label="Reassign driver" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 'var(--space-4)' }}>
+          <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '90vh', overflowY: 'auto' }}>
             <div className="card-header">
               <h4 style={{ margin: 0 }}>Reassign Driver</h4>
             </div>

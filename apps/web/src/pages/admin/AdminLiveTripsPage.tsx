@@ -69,7 +69,7 @@ export function AdminLiveTripsPage() {
           </div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-6)', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 'var(--space-6)', alignItems: 'start' }}>
           {/* List */}
           <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
             {trips.map((t) => (

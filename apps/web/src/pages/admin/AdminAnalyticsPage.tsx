@@ -75,7 +75,7 @@ export function AdminAnalyticsPage() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--space-6)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: 'var(--space-6)' }}>
         {/* Monthly bookings bar chart */}
         <div className="card">
           <div className="card-header"><h5 style={{ margin: 0 }}>Monthly bookings</h5></div>

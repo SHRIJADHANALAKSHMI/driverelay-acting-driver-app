@@ -22,16 +22,16 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const BASE_RATE_PER_KM = 12; // ₹ per km
-const MIN_TRIP_PRICE = 150;
-
 export class BookingService {
   async createBooking(customerId: string, data: CreateBookingDTO): Promise<BookingDTO> {
     const bookingId = crypto.randomUUID();
 
-    // Real distance estimate from coordinates
+    // Real distance estimate from coordinates, priced from platform settings
+    const { settingsService } = await import('../settings/settings.service.js');
+    const settings = await settingsService.getSettings();
+
     const distanceKm = Math.max(1, haversineKm(data.pickupLat, data.pickupLng, data.destinationLat, data.destinationLng));
-    const estimatedPrice = Math.max(MIN_TRIP_PRICE, Math.round(distanceKm * BASE_RATE_PER_KM));
+    const estimatedPrice = Math.max(settings.minTripPrice, Math.round(distanceKm * settings.baseRatePerKm));
     const durationMinutes = Math.round((distanceKm / 45) * 60); // avg 45 km/h
 
     await db.insert(bookings).values({

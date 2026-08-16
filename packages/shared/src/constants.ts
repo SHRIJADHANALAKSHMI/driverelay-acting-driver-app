@@ -67,51 +67,61 @@ export const ERROR_CODES = {
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
-// ─── Design Tokens ───
+// ─── Design Tokens — Premium Mobility (navy / indigo) ───
 export const COLORS = {
   // Primary
   white: '#FFFFFF',
-  background: '#FFFFFF',
-  surface: '#F9FAFB',
-  surfaceAlt: '#F3F4F6',
+  background: '#F8FAFC',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F1F5F9',
 
   // Text
-  textPrimary: '#111827',
-  textSecondary: '#6B7280',
-  textTertiary: '#9CA3AF',
+  textPrimary: '#0F172A',
+  textSecondary: '#475569',
+  textTertiary: '#94A3B8',
 
-  // Accent — Deep Emerald / Teal
-  accent: '#0F766E',
-  accentDark: '#115E59',
-  accentLight: '#CCFBF1',
-  accentMuted: '#99F6E4',
+  // Accent — Electric Indigo
+  accent: '#4F46E5',
+  accentDark: '#3730A3',
+  accentHover: '#4338CA',
+  accentLight: '#EEF2FF',
+  accentMuted: '#C7D2FE',
+
+  // Tech accent — cyan (sparingly)
+  cyan: '#0891B2',
+  cyanLight: '#ECFEFF',
+
+  // Navy base
+  navy950: '#0A0F1E',
+  navy900: '#0F172A',
+  navy800: '#1E293B',
 
   // Borders
-  border: '#E5E7EB',
-  borderLight: '#F3F4F6',
-  borderDark: '#D1D5DB',
+  border: '#E2E8F0',
+  borderLight: '#F1F5F9',
+  borderDark: '#CBD5E1',
 
-  // Status
-  success: '#16A34A',
-  successLight: '#DCFCE7',
+  // Status (green is success only)
+  success: '#059669',
+  successLight: '#ECFDF5',
   warning: '#D97706',
-  warningLight: '#FEF3C7',
+  warningLight: '#FFFBEB',
   danger: '#DC2626',
-  dangerLight: '#FEE2E2',
+  dangerLight: '#FEF2F2',
   info: '#2563EB',
-  infoLight: '#DBEAFE',
+  infoLight: '#EFF6FF',
 
   // Neutrals
-  gray50: '#F9FAFB',
-  gray100: '#F3F4F6',
-  gray200: '#E5E7EB',
-  gray300: '#D1D5DB',
-  gray400: '#9CA3AF',
-  gray500: '#6B7280',
-  gray600: '#4B5563',
-  gray700: '#374151',
-  gray800: '#1F2937',
-  gray900: '#111827',
+  gray50: '#F8FAFC',
+  gray100: '#F1F5F9',
+  gray200: '#E2E8F0',
+  gray300: '#CBD5E1',
+  gray400: '#94A3B8',
+  gray500: '#64748B',
+  gray600: '#475569',
+  gray700: '#334155',
+  gray800: '#1E293B',
+  gray900: '#0F172A',
 } as const;
 
 export const SPACING = {

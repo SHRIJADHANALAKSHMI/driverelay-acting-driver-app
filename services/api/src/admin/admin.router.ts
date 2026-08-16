@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { AdminService } from './admin.service.js';
+import { settingsService } from '../settings/settings.service.js';
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import { z } from 'zod';
 
@@ -8,6 +9,31 @@ const adminService = new AdminService();
 
 // All admin routes require ADMIN role
 adminRouter.use(requireAuth, requireRole(['ADMIN']));
+
+// ─── Platform settings ───
+adminRouter.get('/settings', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await settingsService.getSettings() });
+  } catch (err) { next(err); }
+});
+
+const UpdateSettingsSchema = z.object({
+  baseRatePerKm: z.number().positive().optional(),
+  minTripPrice: z.number().positive().optional(),
+  dispatchWindowMinutes: z.number().positive().optional(),
+  maxDispatchCandidates: z.number().int().positive().optional(),
+});
+
+adminRouter.put('/settings', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = UpdateSettingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, error: { message: 'Invalid settings data', details: parsed.error.format() } });
+    }
+    const result = await settingsService.updateSettings(req.user!.id, parsed.data);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+});
 
 adminRouter.get('/overview', async (req: Request, res: Response, next: NextFunction) => {
   try {

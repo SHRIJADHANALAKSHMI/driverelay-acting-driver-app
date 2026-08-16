@@ -22,7 +22,8 @@ const STEPS: Array<{ id: Step; label: string }> = [
   { id: 'review', label: 'Review' },
 ];
 
-const BASE_RATE = 12;
+const FALLBACK_BASE_RATE = 12;
+const FALLBACK_MIN_TRIP_PRICE = 150;
 
 function StepIndicator({ current }: { current: Step }) {
   const currentIndex = STEPS.findIndex((s) => s.id === current);
@@ -202,6 +203,19 @@ export function CustomerBookPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [booking, setBooking] = useState<BookingDTO | null>(null);
+  const [pricing, setPricing] = useState({ baseRatePerKm: FALLBACK_BASE_RATE, minTripPrice: FALLBACK_MIN_TRIP_PRICE });
+
+  useEffect(() => {
+    // Keep client-side estimates in sync with platform pricing settings
+    api
+      .get<{ data: { baseRatePerKm: number; minTripPrice: number } }>('/platform/config')
+      .then((res) => {
+        if (res.data?.data) setPricing(res.data.data);
+      })
+      .catch(() => {
+        /* fall back to compiled-in defaults */
+      });
+  }, []);
 
   useEffect(() => {
     if (step === 'vehicle') {
@@ -241,10 +255,10 @@ export function CustomerBookPage() {
   const estimate = useMemo(() => {
     if (!pickup || !destination) return null;
     const km = haversineKm(pickup.lat, pickup.lng, destination.lat, destination.lng);
-    const price = Math.max(150, Math.round(km * BASE_RATE));
+    const price = Math.max(pricing.minTripPrice, Math.round(km * pricing.baseRatePerKm));
     const minutes = Math.round((km / 45) * 60);
     return { km: Math.round(km * 10) / 10, price, minutes };
-  }, [pickup, destination]);
+  }, [pickup, destination, pricing]);
 
   const submitBooking = async () => {
     if (!tripType || !selectedVehicle || !pickup || !destination) return;

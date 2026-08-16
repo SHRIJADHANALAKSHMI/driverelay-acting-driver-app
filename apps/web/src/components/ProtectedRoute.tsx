@@ -11,7 +11,9 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   if (isLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--space-12)' }}>
-        <p>Loading...</p>
+        <div className="spinner" role="status" aria-label="Loading">
+          <span className="sr-only">Loading…</span>
+        </div>
       </div>
     );
   }

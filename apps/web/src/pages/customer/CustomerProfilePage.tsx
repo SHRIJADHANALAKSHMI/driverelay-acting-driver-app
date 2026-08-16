@@ -107,7 +107,7 @@ export function CustomerProfilePage() {
           <h5 style={{ margin: 0 }}>Personal details</h5>
         </div>
         <div className="card-body">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
             <div>
               <label className="label">First name</label>
               <input className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} />

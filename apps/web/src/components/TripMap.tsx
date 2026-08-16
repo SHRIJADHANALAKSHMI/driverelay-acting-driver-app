@@ -35,9 +35,9 @@ function makeIcon(color: string, glyph: string) {
   });
 }
 
-const PICKUP_ICON = makeIcon('#0F766E', '📍');
+const PICKUP_ICON = makeIcon('#4F46E5', '📍');
 const DEST_ICON = makeIcon('#DC2626', '🏁');
-const DRIVER_ICON = makeIcon('#2563EB', '🚙');
+const DRIVER_ICON = makeIcon('#06B6D4', '🚙');
 
 function FitBounds({ points }: { points: Array<[number, number]> }) {
   const map = useMap();
@@ -92,7 +92,7 @@ export function TripMap({
         {destination && <Marker position={[destination.lat, destination.lng]} icon={DEST_ICON}><Popup>Destination</Popup></Marker>}
         {driver && <Marker position={[driver.lat, driver.lng]} icon={DRIVER_ICON}><Popup>Driver</Popup></Marker>}
         {route && route.length > 1 && (
-          <Polyline positions={route} pathOptions={{ color: '#0F766E', weight: 4, opacity: 0.75 }} />
+          <Polyline positions={route} pathOptions={{ color: '#4F46E5', weight: 4, opacity: 0.75 }} />
         )}
         {fitBounds && <FitBounds points={points} />}
       </MapContainer>

@@ -136,13 +136,23 @@ export function DashboardLayout({ role }: DashboardLayoutProps) {
               left: 0,
               right: 0,
               padding: 'var(--space-4) var(--space-6)',
-              borderTop: '1px solid var(--color-border-light)',
+              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
             }}
           >
-            <div className="text-xs text-muted" style={{ marginBottom: 'var(--space-2)', paddingLeft: 'var(--space-2)' }}>
+            <div className="text-xs" style={{ marginBottom: 'var(--space-2)', paddingLeft: 'var(--space-2)', color: '#64748b' }}>
               Signed in as {user?.firstName} {user?.lastName}
             </div>
-            <Link to="/" className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
+            <Link
+              to="/"
+              className="btn btn-sm"
+              style={{
+                width: '100%',
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                color: '#cbd5e1',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)')}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.06)')}
+            >
               <ArrowLeft size={14} /> Back to site
             </Link>
           </div>

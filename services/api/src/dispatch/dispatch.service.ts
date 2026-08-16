@@ -57,11 +57,13 @@ export class DispatchService {
       })
       .sort((a, b) => b.score - a.score);
 
-    // Dispatch to the top 3 candidates
+    // Dispatch to the top candidates within the configured offer window
+    const { settingsService } = await import('../settings/settings.service.js');
+    const settings = await settingsService.getSettings();
     const timeoutDate = new Date();
-    timeoutDate.setMinutes(timeoutDate.getMinutes() + 5); // 5 minute timeout
+    timeoutDate.setMinutes(timeoutDate.getMinutes() + settings.dispatchWindowMinutes);
 
-    for (const { driver, score, distanceKm } of ranked.slice(0, 3)) {
+    for (const { driver, score, distanceKm } of ranked.slice(0, settings.maxDispatchCandidates)) {
       const dispatchId = crypto.randomUUID();
       await db.transaction(async (tx) => {
         await tx.insert(dispatchRequests).values({
@@ -103,7 +105,7 @@ export class DispatchService {
       fromState: 'REQUESTED',
       toState: 'SEARCHING_DRIVER',
       triggeredBy: 'SYSTEM',
-      metadata: { candidateCount: ranked.slice(0, 3).length },
+      metadata: { candidateCount: ranked.slice(0, settings.maxDispatchCandidates).length },
     });
 
     return true;

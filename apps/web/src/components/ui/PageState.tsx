@@ -1,22 +1,27 @@
 import { ReactNode } from 'react';
 import { Loader2, AlertTriangle, Inbox, CheckCircle2 } from 'lucide-react';
 
+/**
+ * Polished skeleton loading state — used across every async page.
+ * Renders a page-like set of skeleton blocks with a status label.
+ */
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 'var(--space-3)',
-        padding: 'var(--space-16) var(--space-6)',
-        color: 'var(--color-text-secondary)',
-      }}
-      role="status"
-    >
-      <Loader2 size={28} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-accent)' }} />
-      <p className="text-sm">{label}</p>
+    <div role="status" aria-live="polite" style={{ padding: 'var(--space-4) 0' }}>
+      <div className="sk-block" style={{ marginBottom: 'var(--space-5)' }}>
+        <div className="skeleton" style={{ width: '45%', maxWidth: 260, height: 22, marginBottom: 'var(--space-3)' }} />
+        <div className="skeleton" style={{ width: '30%', maxWidth: 180, height: 14 }} />
+      </div>
+      <div className="sk-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-5)' }}>
+        <div className="sk-card skeleton" style={{ height: 110 }} />
+        <div className="sk-card skeleton" style={{ height: 110 }} />
+        <div className="sk-card skeleton" style={{ height: 110 }} />
+      </div>
+      <div className="sk-card skeleton" style={{ height: 180 }} />
+      <p className="text-sm text-muted" style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
+        <Loader2 size={14} style={{ animation: 'spin 1s linear infinite', display: 'inline-block', verticalAlign: 'middle', marginRight: 'var(--space-2)' }} />
+        {label}
+      </p>
     </div>
   );
 }
@@ -109,11 +114,12 @@ export function SuccessBanner({ message }: { message: string }) {
         alignItems: 'center',
         gap: 'var(--space-2)',
         backgroundColor: 'var(--color-success-light)',
-        color: 'var(--color-success)',
+        color: 'var(--color-success-dark)',
         padding: 'var(--space-3) var(--space-4)',
         borderRadius: 'var(--radius-md)',
         fontSize: 'var(--text-sm)',
         fontWeight: 'var(--font-medium)',
+        border: '1px solid var(--color-success-light)',
       }}
       role="status"
     >

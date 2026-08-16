@@ -58,6 +58,18 @@ app.use('/api/v1/trips', tripsRouter);
 app.use('/api/v1/admin', adminRouter);
 app.use('/api/v1/geo', geoRouter);
 
+// Public pricing config — used by the booking flow for estimates
+app.get('/api/v1/platform/config', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { settingsService } = await import('./settings/settings.service.js');
+    const s = await settingsService.getSettings();
+    res.json({
+      success: true,
+      data: { baseRatePerKm: s.baseRatePerKm, minTripPrice: s.minTripPrice },
+    });
+  } catch (err) { next(err); }
+});
+
 
 // Example protected route for testing
 app.get('/api/v1/protected', requireAuth, (req, res) => {

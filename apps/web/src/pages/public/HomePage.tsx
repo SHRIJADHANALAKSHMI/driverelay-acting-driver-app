@@ -7,26 +7,30 @@ export function HomePage() {
       <section
         style={{
           padding: 'var(--space-24) 0 var(--space-20)',
-          backgroundColor: 'var(--color-white)',
+          backgroundColor: 'var(--color-navy-950)',
+          backgroundImage:
+            'radial-gradient(ellipse 70% 55% at 75% 0%, rgba(79, 70, 229, 0.22) 0%, transparent 60%)',
+          color: 'var(--color-white)',
         }}
       >
         <div className="container">
           <div
+            className="dr-hero-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
+              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
               gap: 'var(--space-16)',
               alignItems: 'center',
             }}
           >
-            <div>
+            <div className="dr-hero-copy">
               <p
                 className="text-sm"
                 style={{
-                  color: 'var(--color-accent)',
+                  color: '#a5b4fc',
                   fontWeight: 'var(--font-semibold)',
                   marginBottom: 'var(--space-4)',
-                  letterSpacing: '0.05em',
+                  letterSpacing: '0.06em',
                   textTransform: 'uppercase',
                 }}
               >
@@ -39,16 +43,17 @@ export function HomePage() {
                   lineHeight: 1.1,
                   marginBottom: 'var(--space-6)',
                   letterSpacing: '-0.03em',
+                  color: 'var(--color-white)',
                 }}
               >
                 Hand over the keys.
                 <br />
-                <span style={{ color: 'var(--color-accent)' }}>Keep control.</span>
+                <span style={{ color: '#818cf8' }}>Keep control.</span>
               </h1>
               <p
                 style={{
                   fontSize: 'var(--text-lg)',
-                  color: 'var(--color-text-secondary)',
+                  color: '#cbd5e1',
                   maxWidth: '480px',
                   marginBottom: 'var(--space-8)',
                   lineHeight: 'var(--leading-relaxed)',
@@ -57,11 +62,20 @@ export function HomePage() {
                 Hire verified drivers for your own vehicle. AI-powered vehicle inspection, live GPS
                 tracking, and complete trip reports — every time.
               </p>
-              <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
+              <div className="dr-hero-ctas" style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
                 <Link to="/register" className="btn btn-primary btn-lg" id="hero-cta">
                   Book a Driver
                 </Link>
-                <Link to="/how-it-works" className="btn btn-secondary btn-lg" id="hero-learn-more">
+                <Link
+                  to="/how-it-works"
+                  className="btn btn-lg"
+                  id="hero-learn-more"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    color: 'var(--color-white)',
+                  }}
+                >
                   How It Works
                 </Link>
               </div>
@@ -93,17 +107,17 @@ export function HomePage() {
                   <svg viewBox="0 0 400 260" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
                     <path
                       d="M 60 210 C 150 190, 200 120, 340 60"
-                      stroke="#0F766E"
+                      stroke="#6366F1"
                       strokeWidth="4"
                       strokeDasharray="2 10"
                       strokeLinecap="round"
                       fill="none"
-                      opacity="0.6"
+                      opacity="0.7"
                     />
                   </svg>
                   {/* Pickup pin */}
                   <div style={{ position: 'absolute', left: 40, bottom: 36, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#0F766E', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#4F46E5', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
                     <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Coimbatore</span>
                   </div>
                   {/* Destination pin */}
@@ -112,7 +126,7 @@ export function HomePage() {
                     <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Chennai</span>
                   </div>
                   {/* Driver marker */}
-                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #2563EB', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
+                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #06B6D4', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
                     🚙
                   </div>
                 </div>
@@ -122,14 +136,14 @@ export function HomePage() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                       <span className="badge badge-accent" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#0F766E', display: 'inline-block', animation: 'pulse-dot 1.5s infinite' }} />
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#4F46E5', display: 'inline-block', animation: 'pulse-dot 1.5s infinite' }} />
                         TRIP IN PROGRESS
                       </span>
                     </div>
                     <span className="text-xs text-muted">ETA 12 min</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#0F766E', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#4F46E5', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
                     <div style={{ flex: 1 }}>
                       <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)', color: 'var(--color-text-primary)' }}>Arun Kumar</p>
                       <p className="text-xs text-muted" style={{ margin: 0 }}>Verified driver · ⭐ 4.9</p>
@@ -165,6 +179,19 @@ export function HomePage() {
                   0%, 100% { opacity: 1; }
                   50% { opacity: 0.4; }
                 }
+                @media (max-width: 900px) {
+                  .dr-hero-grid { grid-template-columns: 1fr !important; gap: var(--space-12) !important; }
+                  .dr-hero-copy { text-align: center; }
+                  .dr-hero-ctas { justify-content: center; }
+                }
+                @media (max-width: 1024px) {
+                  .dr-pillars { grid-template-columns: repeat(2, 1fr) !important; }
+                }
+                @media (max-width: 640px) {
+                  .dr-pillars { grid-template-columns: 1fr !important; }
+                  .dr-usecases { grid-template-columns: 1fr !important; }
+                  .dr-steps { grid-template-columns: repeat(2, 1fr) !important; row-gap: var(--space-8) !important; }
+                }
               `}</style>
             </div>
           </div>
@@ -187,6 +214,7 @@ export function HomePage() {
           </div>
 
           <div
+            className="dr-pillars"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4, 1fr)',
@@ -240,6 +268,7 @@ export function HomePage() {
       <section className="section" style={{ backgroundColor: 'var(--color-white)' }}>
         <div className="container">
           <div
+            className="dr-usecases"
             style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
@@ -334,6 +363,7 @@ export function HomePage() {
           </div>
 
           <div
+            className="dr-steps"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(5, 1fr)',

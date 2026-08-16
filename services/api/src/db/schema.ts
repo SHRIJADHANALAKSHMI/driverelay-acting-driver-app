@@ -556,6 +556,14 @@ export const supportTickets = mysqlTable(
   }),
 );
 
+// ─── Platform Settings (admin-configurable operational knobs) ───
+export const platformSettings = mysqlTable('platform_settings', {
+  key: varchar('key', { length: 64 }).primaryKey(),
+  value: varchar('value', { length: 255 }).notNull(),
+  updatedBy: varchar('updated_by', { length: 36 }),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 // ─── Audit Logs ───
 export const auditLogs = mysqlTable(
   'audit_logs',
