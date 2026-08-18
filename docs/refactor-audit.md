@@ -43,23 +43,17 @@ availability toggle, mocked upload), `AdminOverviewPage` (hardcoded zero stats),
 - **Backend:** no notifications, support-ticket, report, availability-toggle, or
   booking-transition endpoints exist.
 
-## 3. Mobile submodule problem
+## 3. Mobile submodule problem (RESOLVED)
 
-`apps/mobile` is a **git submodule** (own `.git`, `Initial commit`, `master` branch). It is an
-Expo SDK 57 / React Native 0.86 app with only 4 screens:
+`apps/mobile` was previously an orphaned git submodule (mode 160000 gitlink with no `.gitmodules`).
+It has now been resolved via **Option A**: the submodule was de-submoduled and fully absorbed
+directly into the monorepo as a normal directory (`040000 tree`). A fresh git clone now contains
+the full, complete mobile source code.
 
-- `LoginScreen` (auth)
-- `DashboardScreen` (customer dashboard)
-- `ActiveTripScreen`
-- `InspectionCameraScreen`
-
-Missing: bottom navigation, driver experience, booking flow, vehicle management, profile,
-notifications, maps, secure token refresh. The parent repo shows it as *modified content*
-because `App.tsx` was edited inside the submodule checkout.
-
-Decision: keep the Expo app (stable, supports Android + iOS), but make it a real integrated
-app with navigation stacks for customer and driver. Do not re-import as a broken submodule —
-leave it a working submodule with committed content and document the workflow.
+The mobile application now includes complete navigation stacks for both customer and driver personas:
+- **Customer Stack**: Home, 4-step Vehicle Management wizard, 3-step Booking creation, Trips & Live Tracking with interactive Map, AI Vehicle Inspection, Profile, 24/7 Support Desk, and Notifications.
+- **Driver Stack**: Home with Availability toggle & performance stats, Dispatch Requests (Accept/Decline), Active Trip state stepper with Map & GPS tracking, Inspection flow, Completed History & Earnings, Verification, and Emergency Helpline.
+- **Shared Infrastructure**: SecureStore token persistence with automatic token headers, dynamic host IP resolution (`Constants.expoConfig?.hostUri`) for physical devices on Wi-Fi, and real-time Socket.io location streaming.
 
 ## 4. ResQNow frontend components worth reusing
 
