@@ -163,3 +163,8 @@ pass : janesh
 
 admin@driverelay.com
 AdminPassword123!
+
+
+mobile 
+cd apps/mobile
+npx expo start

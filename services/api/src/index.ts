@@ -26,7 +26,7 @@ const app = express();
 
 // Middleware
 app.use(helmet());
-app.use(cors({ origin: config.cors.origin, credentials: true }));
+app.use(cors({ origin: config.nodeEnv === 'development' ? true : config.cors.origin, credentials: true }));
 app.use(compression());
 app.use(express.json());
 
