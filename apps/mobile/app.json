@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "DriveRelay",
+    "slug": "driverelay",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "driverelay",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.driverelay.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "DriveRelay uses the camera for guided vehicle inspection photos before, during and after trips.",
+        "NSLocationWhenInUseUsageDescription": "DriveRelay uses your location to set pickup points and track active trips.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "DriveRelay uses background location to keep your active trip visible while the app is in the background."
+      }
+    },
+    "android": {
+      "package": "com.driverelay.app",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-camera",
+      "expo-location",
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
