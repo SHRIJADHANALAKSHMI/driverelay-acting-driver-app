@@ -168,3 +168,7 @@ AdminPassword123!
 mobile 
 cd apps/mobile
 npx expo start
+
+
+pnpm --filter @driverelay/api dev
+npx expo start -c 

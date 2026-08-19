@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { NativeModules, View, Text, StyleSheet, Platform } from 'react-native';
 import { MapPin, Navigation, Car } from 'lucide-react-native';
 import { colors, radii, clayShadow } from '../theme';
 
@@ -28,18 +28,25 @@ export function TripMapView({
   driverName,
   height = 200,
 }: TripMapViewProps) {
+  // Expo Go can bundle the JavaScript package without including its native
+  // TurboModule. Check the module before creating Fabric map components so a
+  // missing native binary degrades to the route preview instead of crashing.
+  const hasNativeMapsModule = Boolean(NativeModules?.RNMapsAirModule);
+
   // Check if react-native-maps is available in the native runtime
   let MapView: any = null;
   let Marker: any = null;
   let Polyline: any = null;
 
-  try {
-    const Maps = require('react-native-maps');
-    MapView = Maps.default || Maps.MapView;
-    Marker = Maps.Marker;
-    Polyline = Maps.Polyline;
-  } catch (e) {
-    MapView = null;
+  if (hasNativeMapsModule) {
+    try {
+      const Maps = require('react-native-maps');
+      MapView = Maps.default || Maps.MapView;
+      Marker = Maps.Marker;
+      Polyline = Maps.Polyline;
+    } catch (e) {
+      MapView = null;
+    }
   }
 
   const pLat = pickupLat && pickupLat !== 0 ? pickupLat : 13.0827;
@@ -126,7 +133,9 @@ export function TripMapView({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.pointLabel}>Pickup</Text>
-            <Text style={styles.pointAddress} numberOfLines={1}>{pickupAddress}</Text>
+            <Text style={styles.pointAddress} numberOfLines={1}>
+              {pickupAddress}
+            </Text>
           </View>
         </View>
 
@@ -146,7 +155,9 @@ export function TripMapView({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.pointLabel}>Destination</Text>
-            <Text style={styles.pointAddress} numberOfLines={1}>{destinationAddress}</Text>
+            <Text style={styles.pointAddress} numberOfLines={1}>
+              {destinationAddress}
+            </Text>
           </View>
         </View>
       </View>

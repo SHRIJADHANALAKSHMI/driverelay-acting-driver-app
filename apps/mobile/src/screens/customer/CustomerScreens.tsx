@@ -1,12 +1,36 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
-  TextInput, ScrollView, Alert, FlatList, Modal,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  TextInput,
+  ScrollView,
+  Alert,
+  FlatList,
+  Modal,
 } from 'react-native';
 import {
-  Car, MapPin, Navigation, Plus, ChevronRight,
-  FileText, CalendarPlus, Shield, Zap, Trash2, Bell,
-  HelpCircle, CheckCircle2, Search, Clock, User, Phone, X, ShieldCheck
+  Car,
+  MapPin,
+  Navigation,
+  Plus,
+  ChevronRight,
+  FileText,
+  CalendarPlus,
+  Shield,
+  Zap,
+  Trash2,
+  Bell,
+  HelpCircle,
+  CheckCircle2,
+  Search,
+  Clock,
+  User,
+  Phone,
+  X,
+  ShieldCheck,
 } from 'lucide-react-native';
 import { api } from '../../lib/api';
 import { colors, spacing, radii, clayShadow } from '../../theme';
@@ -14,6 +38,13 @@ import { ScreenShell } from '../../components/ScreenShell';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { TripMapView } from '../../components/TripMapView';
+import {
+  getManufacturers,
+  getModels,
+  getVehicleType,
+  isCatalogMake,
+  type VehicleCategory,
+} from '../../data/vehicleCatalog';
 
 type ScreenKey = 'Home' | 'Vehicles' | 'Book' | 'Trips' | 'Profile';
 
@@ -30,7 +61,9 @@ function useActiveBooking() {
     try {
       const res = await api.get('/bookings/active/customer');
       setBooking(res.data.data);
-    } catch { /* noop */ } finally {
+    } catch {
+      /* noop */
+    } finally {
       setLoading(false);
     }
   }, []);
@@ -50,8 +83,16 @@ export function ClayCard({ children, style }: { children: React.ReactNode; style
   return <View style={[sharedStyles.clayCard, style]}>{children}</View>;
 }
 
-export function ClaySection({ title, action, onAction, children }: {
-  title: string; action?: string; onAction?: () => void; children: React.ReactNode;
+export function ClaySection({
+  title,
+  action,
+  onAction,
+  children,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <View style={{ marginBottom: spacing.xl }}>
@@ -69,15 +110,21 @@ export function ClaySection({ title, action, onAction, children }: {
 }
 
 export function StatusDot({ status }: { status: string }) {
-  const isActive = ['REQUESTED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_EN_ROUTE', 'DRIVER_ARRIVED', 'TRIP_STARTED', 'TRIP_IN_PROGRESS'].includes(status);
+  const isActive = [
+    'REQUESTED',
+    'SEARCHING_DRIVER',
+    'DRIVER_ASSIGNED',
+    'DRIVER_EN_ROUTE',
+    'DRIVER_ARRIVED',
+    'TRIP_STARTED',
+    'TRIP_IN_PROGRESS',
+  ].includes(status);
   const isComplete = ['TRIP_COMPLETED', 'REPORT_READY', 'REPORT_PROCESSING'].includes(status);
   const color = isComplete ? colors.primary : isActive ? colors.warning : colors.outline;
   return (
     <View style={[sharedStyles.statusRow]}>
       <View style={[sharedStyles.dot, { backgroundColor: color }]} />
-      <Text style={[sharedStyles.statusText, { color }]}>
-        {status.replace(/_/g, ' ')}
-      </Text>
+      <Text style={[sharedStyles.statusText, { color }]}>{status.replace(/_/g, ' ')}</Text>
     </View>
   );
 }
@@ -92,7 +139,10 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
   const navigation = useNavigation<any>();
 
   useEffect(() => {
-    api.get('/vehicles').then((r) => setVehicles(r.data.data || [])).catch(() => {});
+    api
+      .get('/vehicles')
+      .then((r) => setVehicles(r.data.data || []))
+      .catch(() => {});
   }, []);
 
   const hour = new Date().getHours();
@@ -100,8 +150,13 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
   const name = user?.firstName ?? 'there';
 
   return (
-    <ScreenShell title={`${greeting}!`} activeTab={props.activeTab} role="CUSTOMER" onTabSelect={props.onTabSelect} onLogout={props.onLogout}>
-
+    <ScreenShell
+      title={`${greeting}!`}
+      activeTab={props.activeTab}
+      role="CUSTOMER"
+      onTabSelect={props.onTabSelect}
+      onLogout={props.onLogout}
+    >
       {/* ── Hero clay card ───────────────────────────────────────────────── */}
       <View style={styles.heroCard}>
         <View style={styles.heroBlob} />
@@ -115,7 +170,9 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
               <Car size={20} color={colors.primary} strokeWidth={2.5} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroVehicleLabel}>{vehicles[0].make} {vehicles[0].model}</Text>
+              <Text style={styles.heroVehicleLabel}>
+                {vehicles[0].make} {vehicles[0].model}
+              </Text>
               <Text style={styles.heroVehicleSub}>{vehicles[0].registrationNumber}</Text>
             </View>
             <View style={styles.heroVehicleChip}>
@@ -170,11 +227,15 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
             </View>
             <View style={sharedStyles.routeRow}>
               <MapPin size={14} color={colors.primary} />
-              <Text style={sharedStyles.routeText} numberOfLines={1}>{booking.pickupAddress}</Text>
+              <Text style={sharedStyles.routeText} numberOfLines={1}>
+                {booking.pickupAddress}
+              </Text>
             </View>
             <View style={sharedStyles.routeRow}>
               <Navigation size={14} color={colors.danger} />
-              <Text style={sharedStyles.routeText} numberOfLines={1}>{booking.destinationAddress}</Text>
+              <Text style={sharedStyles.routeText} numberOfLines={1}>
+                {booking.destinationAddress}
+              </Text>
             </View>
             <StatusDot status={booking.status} />
           </TouchableOpacity>
@@ -182,12 +243,21 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
       )}
 
       {/* ── My Vehicles list preview ──────────────────────────────────────── */}
-      <ClaySection title="My Vehicles" action={vehicles.length > 0 ? "Manage" : undefined} onAction={() => props.onTabSelect('Vehicles')}>
+      <ClaySection
+        title="My Vehicles"
+        action={vehicles.length > 0 ? 'Manage' : undefined}
+        onAction={() => props.onTabSelect('Vehicles')}
+      >
         {vehicles.length === 0 ? (
-          <TouchableOpacity style={sharedStyles.emptyCard} onPress={() => props.onTabSelect('Vehicles')}>
+          <TouchableOpacity
+            style={sharedStyles.emptyCard}
+            onPress={() => props.onTabSelect('Vehicles')}
+          >
             <Car size={28} color={colors.outline} />
             <Text style={sharedStyles.emptyTitle}>No vehicles registered</Text>
-            <Text style={sharedStyles.emptyText}>Add your car, bike or SUV to start booking verified drivers.</Text>
+            <Text style={sharedStyles.emptyText}>
+              Add your car, bike or SUV to start booking verified drivers.
+            </Text>
             <Text style={styles.emptyAction}>+ Add Vehicle</Text>
           </TouchableOpacity>
         ) : (
@@ -203,8 +273,12 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
                   <Car size={18} color={colors.primary} strokeWidth={2.5} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={sharedStyles.cardTitle}>{v.make} {v.model}</Text>
-                  <Text style={sharedStyles.mutedText}>{v.registrationNumber} · {v.vehicleType}</Text>
+                  <Text style={sharedStyles.cardTitle}>
+                    {v.make} {v.model}
+                  </Text>
+                  <Text style={sharedStyles.mutedText}>
+                    {v.registrationNumber} · {v.vehicleType}
+                  </Text>
                 </View>
                 <ChevronRight size={18} color={colors.outline} />
               </View>
@@ -218,17 +292,30 @@ export function CustomerHomeScreen(props: CustomerTabProps) {
         <ClayCard>
           {[
             { icon: '🔒', text: 'Licence-verified drivers — background-checked and rated.' },
-            { icon: '📸', text: 'AI condition inspection before & after trip protects your vehicle.' },
+            {
+              icon: '📸',
+              text: 'AI condition inspection before & after trip protects your vehicle.',
+            },
             { icon: '📍', text: 'Real-time GPS tracking and trip status updates.' },
           ].map(({ icon, text }, i) => (
-            <View key={i} style={[sharedStyles.row, i > 0 && { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.outlineVariant }]}>
+            <View
+              key={i}
+              style={[
+                sharedStyles.row,
+                i > 0 && {
+                  marginTop: 12,
+                  paddingTop: 12,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.outlineVariant,
+                },
+              ]}
+            >
               <Text style={{ fontSize: 20 }}>{icon}</Text>
               <Text style={[sharedStyles.mutedText, { flex: 1, marginTop: 0 }]}>{text}</Text>
             </View>
           ))}
         </ClayCard>
       </ClaySection>
-
     </ScreenShell>
   );
 }
@@ -243,7 +330,7 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
   const [wizardStep, setWizardStep] = useState(1);
 
   // Form state
-  const [vehicleType, setVehicleType] = useState('CAR');
+  const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>('four_wheeler');
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
   const [fuelType, setFuelType] = useState('PETROL');
@@ -253,25 +340,39 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
   const [regNo, setRegNo] = useState('');
   const [regState, setRegState] = useState('TN');
   const [saving, setSaving] = useState(false);
+  const [makeSearch, setMakeSearch] = useState('');
+
+  const manufacturers = getManufacturers(vehicleCategory);
+  const filteredManufacturers = manufacturers.filter((manufacturer) =>
+    manufacturer.toLowerCase().includes(makeSearch.trim().toLowerCase()),
+  );
+  const modelOptions = getModels(vehicleCategory, make);
+  const hasCuratedMake = isCatalogMake(vehicleCategory, make) && modelOptions.length > 0;
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/vehicles');
       setVehicles(res.data.data || []);
-    } catch { /* noop */ } finally {
+    } catch {
+      /* noop */
+    } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const resetForm = () => {
     setShowWizard(false);
     setWizardStep(1);
+    setVehicleCategory('four_wheeler');
     setMake('');
     setModel('');
     setRegNo('');
+    setMakeSearch('');
   };
 
   const handleSave = async () => {
@@ -283,7 +384,7 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
     setSaving(true);
     try {
       await api.post('/vehicles', {
-        vehicleType,
+        vehicleType: getVehicleType(vehicleCategory),
         make: make.trim(),
         model: model.trim(),
         year: Number(year) || 2023,
@@ -305,30 +406,31 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
   };
 
   const handleDelete = (id: string, vehicleName: string) => {
-    Alert.alert(
-      'Delete Vehicle',
-      `Are you sure you want to remove ${vehicleName}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.delete(`/vehicles/${id}`);
-              load();
-            } catch (err: any) {
-              Alert.alert('Error', 'Could not delete vehicle.');
-            }
-          },
+    Alert.alert('Delete Vehicle', `Are you sure you want to remove ${vehicleName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await api.delete(`/vehicles/${id}`);
+            load();
+          } catch (err: any) {
+            Alert.alert('Error', 'Could not delete vehicle.');
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   return (
-    <ScreenShell title="My Vehicles" activeTab={props.activeTab} role="CUSTOMER" onTabSelect={props.onTabSelect} onLogout={props.onLogout}>
-
+    <ScreenShell
+      title="My Vehicles"
+      activeTab={props.activeTab}
+      role="CUSTOMER"
+      onTabSelect={props.onTabSelect}
+      onLogout={props.onLogout}
+    >
       {/* Add vehicle button */}
       <TouchableOpacity
         style={sharedStyles.primaryBtn}
@@ -347,28 +449,46 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
         <ClayCard style={{ marginTop: 16 }}>
           <View style={sharedStyles.rowBetween}>
             <Text style={sharedStyles.cardTitle}>Add Vehicle — Step {wizardStep} of 4</Text>
-            <TouchableOpacity onPress={resetForm}><X size={18} color={colors.outline} /></TouchableOpacity>
+            <TouchableOpacity onPress={resetForm}>
+              <X size={18} color={colors.outline} />
+            </TouchableOpacity>
           </View>
 
-          {/* Step 1: Vehicle Type */}
+          {/* Step 1: Vehicle Category */}
           {wizardStep === 1 && (
             <View style={{ marginTop: 12 }}>
               <Text style={sharedStyles.mutedText}>Select Vehicle Category:</Text>
               <View style={styles.grid2}>
                 {[
-                  { key: 'CAR', label: 'Hatchback / Sedan' },
-                  { key: 'SUV', label: 'SUV / MUV' },
-                  { key: 'BIKE', label: 'Motorcycle / Scooter' },
-                  { key: 'LUXURY', label: 'Luxury Vehicle' },
-                  { key: 'COMMERCIAL', label: 'Commercial / Van' },
+                  { key: 'two_wheeler', label: 'Two Wheeler' },
+                  { key: 'four_wheeler', label: 'Four Wheeler' },
+                  { key: 'commercial', label: 'Commercial Vehicle' },
+                  { key: 'others', label: 'Others' },
                 ].map((item) => (
                   <TouchableOpacity
                     key={item.key}
-                    style={[styles.typeOption, vehicleType === item.key && styles.typeOptionActive]}
-                    onPress={() => setVehicleType(item.key)}
+                    style={[
+                      styles.typeOption,
+                      vehicleCategory === item.key && styles.typeOptionActive,
+                    ]}
+                    onPress={() => {
+                      const nextCategory = item.key as VehicleCategory;
+                      setVehicleCategory(nextCategory);
+                      setMake('');
+                      setModel('');
+                      setMakeSearch('');
+                    }}
                   >
-                    <Car size={18} color={vehicleType === item.key ? colors.onPrimary : colors.primary} />
-                    <Text style={[styles.typeOptionText, vehicleType === item.key && styles.typeOptionTextActive]}>
+                    <Car
+                      size={18}
+                      color={vehicleCategory === item.key ? colors.onPrimary : colors.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.typeOptionText,
+                        vehicleCategory === item.key && styles.typeOptionTextActive,
+                      ]}
+                    >
                       {item.label}
                     </Text>
                   </TouchableOpacity>
@@ -383,22 +503,54 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
           {/* Step 2: Manufacturer / Make */}
           {wizardStep === 2 && (
             <View style={{ marginTop: 12 }}>
-              <Text style={sharedStyles.mutedText}>Select or type manufacturer:</Text>
-              <View style={styles.chipsRow}>
-                {['Hyundai', 'Honda', 'Toyota', 'Tata', 'Mahindra', 'Maruti', 'Kia', 'BMW', 'Royal Enfield'].map((m) => (
-                  <TouchableOpacity
-                    key={m}
-                    style={[styles.chipItem, make === m && styles.chipItemActive]}
-                    onPress={() => setMake(m)}
+              <Text style={sharedStyles.mutedText}>
+                {vehicleCategory === 'others'
+                  ? 'Enter manufacturer:'
+                  : 'Select or type manufacturer:'}
+              </Text>
+              {vehicleCategory !== 'others' && (
+                <>
+                  <View style={sharedStyles.inputWell}>
+                    <Search size={16} color={colors.outline} />
+                    <TextInput
+                      style={sharedStyles.input}
+                      placeholder="Search manufacturers"
+                      placeholderTextColor={colors.outline}
+                      value={makeSearch}
+                      onChangeText={setMakeSearch}
+                    />
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={{ marginTop: 8 }}
                   >
-                    <Text style={[styles.chipItemText, make === m && styles.chipItemTextActive]}>{m}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                    <View style={styles.chipsRow}>
+                      {filteredManufacturers.map((m) => (
+                        <TouchableOpacity
+                          key={m}
+                          style={[styles.chipItem, make === m && styles.chipItemActive]}
+                          onPress={() => setMake(m)}
+                        >
+                          <Text
+                            style={[styles.chipItemText, make === m && styles.chipItemTextActive]}
+                          >
+                            {m}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </ScrollView>
+                </>
+              )}
               <View style={sharedStyles.inputWell}>
                 <TextInput
                   style={sharedStyles.input}
-                  placeholder="Custom Make (e.g. Audi, Mercedes)"
+                  placeholder={
+                    vehicleCategory === 'others'
+                      ? 'Manufacturer name'
+                      : 'Custom or unlisted manufacturer'
+                  }
                   placeholderTextColor={colors.outline}
                   value={make}
                   onChangeText={setMake}
@@ -406,11 +558,18 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
               </View>
 
               <View style={[sharedStyles.row, { gap: 10, marginTop: 14 }]}>
-                <TouchableOpacity style={sharedStyles.secondaryBtn} onPress={() => setWizardStep(1)}>
+                <TouchableOpacity
+                  style={sharedStyles.secondaryBtn}
+                  onPress={() => setWizardStep(1)}
+                >
                   <Text style={sharedStyles.secondaryBtnText}>Back</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[sharedStyles.primaryBtn, { flex: 1, marginTop: 0 }, !make.trim() && sharedStyles.primaryBtnDisabled]}
+                  style={[
+                    sharedStyles.primaryBtn,
+                    { flex: 1, marginTop: 0 },
+                    !make.trim() && sharedStyles.primaryBtnDisabled,
+                  ]}
                   disabled={!make.trim()}
                   onPress={() => setWizardStep(3)}
                 >
@@ -424,15 +583,36 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
           {wizardStep === 3 && (
             <View style={{ marginTop: 12 }}>
               <Text style={sharedStyles.mutedText}>Vehicle Model & Specs:</Text>
-              <View style={sharedStyles.inputWell}>
-                <TextInput
-                  style={sharedStyles.input}
-                  placeholder="Model (e.g. Creta, City, Nexon, Swift)"
-                  placeholderTextColor={colors.outline}
-                  value={model}
-                  onChangeText={setModel}
-                />
-              </View>
+              {hasCuratedMake ? (
+                <View style={styles.chipsRow}>
+                  {modelOptions.map((modelOption) => (
+                    <TouchableOpacity
+                      key={modelOption}
+                      style={[styles.chipItem, model === modelOption && styles.chipItemActive]}
+                      onPress={() => setModel(modelOption)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipItemText,
+                          model === modelOption && styles.chipItemTextActive,
+                        ]}
+                      >
+                        {modelOption}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : (
+                <View style={sharedStyles.inputWell}>
+                  <TextInput
+                    style={sharedStyles.input}
+                    placeholder="Model (e.g. Creta, City, Nexon, Swift)"
+                    placeholderTextColor={colors.outline}
+                    value={model}
+                    onChangeText={setModel}
+                  />
+                </View>
+              )}
 
               <Text style={[sharedStyles.mutedText, { marginTop: 10 }]}>Fuel Type:</Text>
               <View style={styles.chipsRow}>
@@ -442,7 +622,11 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
                     style={[styles.chipItem, fuelType === f && styles.chipItemActive]}
                     onPress={() => setFuelType(f)}
                   >
-                    <Text style={[styles.chipItemText, fuelType === f && styles.chipItemTextActive]}>{f}</Text>
+                    <Text
+                      style={[styles.chipItemText, fuelType === f && styles.chipItemTextActive]}
+                    >
+                      {f}
+                    </Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -455,17 +639,28 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
                     style={[styles.chipItem, transmission === t && styles.chipItemActive]}
                     onPress={() => setTransmission(t)}
                   >
-                    <Text style={[styles.chipItemText, transmission === t && styles.chipItemTextActive]}>{t}</Text>
+                    <Text
+                      style={[styles.chipItemText, transmission === t && styles.chipItemTextActive]}
+                    >
+                      {t}
+                    </Text>
                   </TouchableOpacity>
                 ))}
               </View>
 
               <View style={[sharedStyles.row, { gap: 10, marginTop: 14 }]}>
-                <TouchableOpacity style={sharedStyles.secondaryBtn} onPress={() => setWizardStep(2)}>
+                <TouchableOpacity
+                  style={sharedStyles.secondaryBtn}
+                  onPress={() => setWizardStep(2)}
+                >
                   <Text style={sharedStyles.secondaryBtnText}>Back</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[sharedStyles.primaryBtn, { flex: 1, marginTop: 0 }, !model.trim() && sharedStyles.primaryBtnDisabled]}
+                  style={[
+                    sharedStyles.primaryBtn,
+                    { flex: 1, marginTop: 0 },
+                    !model.trim() && sharedStyles.primaryBtnDisabled,
+                  ]}
                   disabled={!model.trim()}
                   onPress={() => setWizardStep(4)}
                 >
@@ -513,7 +708,10 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
               </View>
 
               <View style={[sharedStyles.row, { gap: 10, marginTop: 14 }]}>
-                <TouchableOpacity style={sharedStyles.secondaryBtn} onPress={() => setWizardStep(3)}>
+                <TouchableOpacity
+                  style={sharedStyles.secondaryBtn}
+                  onPress={() => setWizardStep(3)}
+                >
                   <Text style={sharedStyles.secondaryBtnText}>Back</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -521,11 +719,25 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
                   disabled={saving || !regNo.trim()}
                   onPress={handleSave}
                 >
-                  {saving ? <ActivityIndicator color="#FFF" /> : <Text style={sharedStyles.primaryBtnText}>Save Vehicle ✓</Text>}
+                  {saving ? (
+                    <ActivityIndicator color="#FFF" />
+                  ) : (
+                    <Text style={sharedStyles.primaryBtnText}>Save Vehicle ✓</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>
           )}
+
+          <View style={styles.vehiclePreview}>
+            <Text style={styles.vehiclePreviewLabel}>Vehicle being added</Text>
+            <Text style={styles.vehiclePreviewTitle}>
+              {make.trim() || 'Manufacturer'} {model.trim() || 'Model'}
+            </Text>
+            <Text style={styles.vehiclePreviewMeta}>
+              {vehicleCategory.replace('_', ' ')} · {fuelType} · {transmission}
+            </Text>
+          </View>
         </ClayCard>
       )}
 
@@ -537,7 +749,9 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
           <View style={sharedStyles.emptyCard}>
             <Car size={32} color={colors.outline} />
             <Text style={sharedStyles.emptyTitle}>No vehicles in your garage</Text>
-            <Text style={sharedStyles.emptyText}>Add your vehicle using the button above to enable seamless bookings.</Text>
+            <Text style={sharedStyles.emptyText}>
+              Add your vehicle using the button above to enable seamless bookings.
+            </Text>
           </View>
         ) : (
           vehicles.map((v) => (
@@ -547,7 +761,9 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
                   <Car size={20} color={colors.primary} strokeWidth={2.5} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={sharedStyles.cardTitle}>{v.make} {v.model}</Text>
+                  <Text style={sharedStyles.cardTitle}>
+                    {v.make} {v.model}
+                  </Text>
                   <Text style={sharedStyles.mutedText}>
                     {v.registrationNumber} · {v.year} · {v.fuelType} · {v.transmission}
                   </Text>
@@ -573,7 +789,9 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
 export function CustomerBookScreen(props: CustomerTabProps) {
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [vehicleId, setVehicleId] = useState('');
-  const [tripType, setTripType] = useState<'PERSONAL_DRIVER' | 'VEHICLE_DELIVERY'>('PERSONAL_DRIVER');
+  const [tripType, setTripType] = useState<'PERSONAL_DRIVER' | 'VEHICLE_DELIVERY'>(
+    'PERSONAL_DRIVER',
+  );
   const [pickup, setPickup] = useState('');
   const [destination, setDestination] = useState('');
   const [notes, setNotes] = useState('');
@@ -589,18 +807,24 @@ export function CustomerBookScreen(props: CustomerTabProps) {
   ];
 
   useEffect(() => {
-    api.get('/vehicles').then((r) => {
-      const list = r.data.data || [];
-      setVehicles(list);
-      if (list.length > 0 && !vehicleId) setVehicleId(list[0].id);
-    }).catch(() => {});
+    api
+      .get('/vehicles')
+      .then((r) => {
+        const list = r.data.data || [];
+        setVehicles(list);
+        if (list.length > 0 && !vehicleId) setVehicleId(list[0].id);
+      })
+      .catch(() => {});
   }, []);
 
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId);
 
   const submit = async () => {
     if (!vehicleId || !pickup.trim() || !destination.trim()) {
-      Alert.alert('Missing details', 'Please select a vehicle and specify both pickup and destination.');
+      Alert.alert(
+        'Missing details',
+        'Please select a vehicle and specify both pickup and destination.',
+      );
       return;
     }
 
@@ -621,27 +845,44 @@ export function CustomerBookScreen(props: CustomerTabProps) {
       Alert.alert(
         'Driver Requested!',
         'We are matching you with a verified driver. You can track the progress in the Trips tab.',
-        [{ text: 'View Trip', onPress: () => props.onTabSelect('Trips') }]
+        [{ text: 'View Trip', onPress: () => props.onTabSelect('Trips') }],
       );
     } catch (err: any) {
-      Alert.alert('Booking Error', err.response?.data?.error?.message || 'Could not create the booking.');
+      Alert.alert(
+        'Booking Error',
+        err.response?.data?.error?.message || 'Could not create the booking.',
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <ScreenShell title="Book a Driver" activeTab={props.activeTab} role="CUSTOMER" onTabSelect={props.onTabSelect} onLogout={props.onLogout}>
-
+    <ScreenShell
+      title="Book a Driver"
+      activeTab={props.activeTab}
+      role="CUSTOMER"
+      onTabSelect={props.onTabSelect}
+      onLogout={props.onLogout}
+    >
       {/* Step Indicator */}
       <View style={styles.stepRow}>
         {['Vehicle & Service', 'Route', 'Review & Confirm'].map((s, i) => (
           <React.Fragment key={s}>
             <View style={styles.stepItem}>
               <View style={[styles.stepDot, i + 1 <= step && styles.stepDotActive]}>
-                <Text style={[styles.stepDotText, i + 1 <= step && { color: colors.onPrimary }]}>{i + 1}</Text>
+                <Text style={[styles.stepDotText, i + 1 <= step && { color: colors.onPrimary }]}>
+                  {i + 1}
+                </Text>
               </View>
-              <Text style={[styles.stepLabel, i + 1 === step && { color: colors.onSurface, fontWeight: '700' }]}>{s}</Text>
+              <Text
+                style={[
+                  styles.stepLabel,
+                  i + 1 === step && { color: colors.onSurface, fontWeight: '700' },
+                ]}
+              >
+                {s}
+              </Text>
             </View>
             {i < 2 && <View style={[styles.stepLine, i + 1 < step && styles.stepLineActive]} />}
           </React.Fragment>
@@ -657,17 +898,36 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               style={[styles.roleOption, tripType === 'PERSONAL_DRIVER' && styles.roleOptionActive]}
               onPress={() => setTripType('PERSONAL_DRIVER')}
             >
-              <User size={16} color={tripType === 'PERSONAL_DRIVER' ? colors.onPrimary : colors.onSurface} />
-              <Text style={[styles.roleOptionText, tripType === 'PERSONAL_DRIVER' && styles.roleOptionTextActive]}>
+              <User
+                size={16}
+                color={tripType === 'PERSONAL_DRIVER' ? colors.onPrimary : colors.onSurface}
+              />
+              <Text
+                style={[
+                  styles.roleOptionText,
+                  tripType === 'PERSONAL_DRIVER' && styles.roleOptionTextActive,
+                ]}
+              >
                 Personal Driver (Chauffeur)
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.roleOption, tripType === 'VEHICLE_DELIVERY' && styles.roleOptionActive]}
+              style={[
+                styles.roleOption,
+                tripType === 'VEHICLE_DELIVERY' && styles.roleOptionActive,
+              ]}
               onPress={() => setTripType('VEHICLE_DELIVERY')}
             >
-              <Car size={16} color={tripType === 'VEHICLE_DELIVERY' ? colors.onPrimary : colors.onSurface} />
-              <Text style={[styles.roleOptionText, tripType === 'VEHICLE_DELIVERY' && styles.roleOptionTextActive]}>
+              <Car
+                size={16}
+                color={tripType === 'VEHICLE_DELIVERY' ? colors.onPrimary : colors.onSurface}
+              />
+              <Text
+                style={[
+                  styles.roleOptionText,
+                  tripType === 'VEHICLE_DELIVERY' && styles.roleOptionTextActive,
+                ]}
+              >
                 Vehicle Relocation / Delivery
               </Text>
             </TouchableOpacity>
@@ -675,27 +935,53 @@ export function CustomerBookScreen(props: CustomerTabProps) {
 
           <Text style={[sharedStyles.sectionTitle, { marginTop: 16 }]}>Select Vehicle</Text>
           {vehicles.length === 0 ? (
-            <TouchableOpacity style={sharedStyles.emptyCard} onPress={() => props.onTabSelect('Vehicles')}>
-              <Text style={sharedStyles.emptyText}>You need to register a vehicle before booking.</Text>
+            <TouchableOpacity
+              style={sharedStyles.emptyCard}
+              onPress={() => props.onTabSelect('Vehicles')}
+            >
+              <Text style={sharedStyles.emptyText}>
+                You need to register a vehicle before booking.
+              </Text>
               <Text style={styles.emptyAction}>+ Add Vehicle Now</Text>
             </TouchableOpacity>
           ) : (
             vehicles.map((v) => (
               <TouchableOpacity
                 key={v.id}
-                style={[sharedStyles.clayCard, vehicleId === v.id && styles.selectedCard, { marginBottom: 10 }]}
+                style={[
+                  sharedStyles.clayCard,
+                  vehicleId === v.id && styles.selectedCard,
+                  { marginBottom: 10 },
+                ]}
                 onPress={() => setVehicleId(v.id)}
                 activeOpacity={0.85}
               >
                 <View style={sharedStyles.row}>
-                  <View style={[sharedStyles.iconCircle, vehicleId === v.id && { backgroundColor: colors.primaryContainer }]}>
-                    <Car size={20} color={vehicleId === v.id ? colors.onPrimary : colors.primary} strokeWidth={2.5} />
+                  <View
+                    style={[
+                      sharedStyles.iconCircle,
+                      vehicleId === v.id && { backgroundColor: colors.primaryContainer },
+                    ]}
+                  >
+                    <Car
+                      size={20}
+                      color={vehicleId === v.id ? colors.onPrimary : colors.primary}
+                      strokeWidth={2.5}
+                    />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={sharedStyles.cardTitle}>{v.make} {v.model}</Text>
-                    <Text style={sharedStyles.mutedText}>{v.registrationNumber} · {v.vehicleType}</Text>
+                    <Text style={sharedStyles.cardTitle}>
+                      {v.make} {v.model}
+                    </Text>
+                    <Text style={sharedStyles.mutedText}>
+                      {v.registrationNumber} · {v.vehicleType}
+                    </Text>
                   </View>
-                  {vehicleId === v.id && <View style={styles.checkmark}><Text style={{ color: '#FFF', fontWeight: '800' }}>✓</Text></View>}
+                  {vehicleId === v.id && (
+                    <View style={styles.checkmark}>
+                      <Text style={{ color: '#FFF', fontWeight: '800' }}>✓</Text>
+                    </View>
+                  )}
                 </View>
               </TouchableOpacity>
             ))
@@ -739,7 +1025,9 @@ export function CustomerBookScreen(props: CustomerTabProps) {
           </View>
 
           {/* Quick Presets */}
-          <Text style={[sharedStyles.mutedText, { marginTop: 12 }]}>Quick destination presets:</Text>
+          <Text style={[sharedStyles.mutedText, { marginTop: 12 }]}>
+            Quick destination presets:
+          </Text>
           <View style={styles.chipsRow}>
             {ADDRESS_PRESETS.map((p) => (
               <TouchableOpacity
@@ -769,7 +1057,11 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               <Text style={sharedStyles.secondaryBtnText}>Back</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[sharedStyles.primaryBtn, { flex: 1, marginTop: 0 }, (!pickup.trim() || !destination.trim()) && sharedStyles.primaryBtnDisabled]}
+              style={[
+                sharedStyles.primaryBtn,
+                { flex: 1, marginTop: 0 },
+                (!pickup.trim() || !destination.trim()) && sharedStyles.primaryBtnDisabled,
+              ]}
               disabled={!pickup.trim() || !destination.trim()}
               onPress={() => setStep(3)}
             >
@@ -789,9 +1081,22 @@ export function CustomerBookScreen(props: CustomerTabProps) {
             </Text>
 
             {selectedVehicle && (
-              <View style={[sharedStyles.row, { marginTop: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.surfaceContainerHigh }]}>
+              <View
+                style={[
+                  sharedStyles.row,
+                  {
+                    marginTop: 8,
+                    paddingBottom: 8,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.surfaceContainerHigh,
+                  },
+                ]}
+              >
                 <Car size={16} color={colors.primary} />
-                <Text style={sharedStyles.cardTitle}>{selectedVehicle.make} {selectedVehicle.model} ({selectedVehicle.registrationNumber})</Text>
+                <Text style={sharedStyles.cardTitle}>
+                  {selectedVehicle.make} {selectedVehicle.model} (
+                  {selectedVehicle.registrationNumber})
+                </Text>
               </View>
             )}
 
@@ -813,7 +1118,9 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               </View>
             </View>
 
-            {notes ? <Text style={[sharedStyles.mutedText, { marginTop: 10 }]}>📝 Note: {notes}</Text> : null}
+            {notes ? (
+              <Text style={[sharedStyles.mutedText, { marginTop: 10 }]}>📝 Note: {notes}</Text>
+            ) : null}
 
             <View style={styles.priceRow}>
               <Text style={sharedStyles.mutedText}>Estimated Fare</Text>
@@ -830,12 +1137,15 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               disabled={submitting}
               onPress={submit}
             >
-              {submitting ? <ActivityIndicator color="#FFF" /> : <Text style={sharedStyles.primaryBtnText}>Confirm & Find Driver</Text>}
+              {submitting ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={sharedStyles.primaryBtnText}>Confirm & Find Driver</Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>
       )}
-
     </ScreenShell>
   );
 }
@@ -849,11 +1159,20 @@ export function CustomerTripsScreen(props: CustomerTabProps) {
   const navigation = useNavigation<any>();
 
   useEffect(() => {
-    api.get('/bookings').then((r) => setPastBookings(r.data.data || [])).catch(() => {});
+    api
+      .get('/bookings')
+      .then((r) => setPastBookings(r.data.data || []))
+      .catch(() => {});
   }, []);
 
   return (
-    <ScreenShell title="My Trips" activeTab={props.activeTab} role="CUSTOMER" onTabSelect={props.onTabSelect} onLogout={props.onLogout}>
+    <ScreenShell
+      title="My Trips"
+      activeTab={props.activeTab}
+      role="CUSTOMER"
+      onTabSelect={props.onTabSelect}
+      onLogout={props.onLogout}
+    >
       {loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: 32 }} size="large" />
       ) : (
@@ -869,11 +1188,15 @@ export function CustomerTripsScreen(props: CustomerTabProps) {
 
               <View style={sharedStyles.routeRow}>
                 <MapPin size={14} color={colors.primary} />
-                <Text style={sharedStyles.routeText} numberOfLines={1}>{booking.pickupAddress}</Text>
+                <Text style={sharedStyles.routeText} numberOfLines={1}>
+                  {booking.pickupAddress}
+                </Text>
               </View>
               <View style={sharedStyles.routeRow}>
                 <Navigation size={14} color={colors.danger} />
-                <Text style={sharedStyles.routeText} numberOfLines={1}>{booking.destinationAddress}</Text>
+                <Text style={sharedStyles.routeText} numberOfLines={1}>
+                  {booking.destinationAddress}
+                </Text>
               </View>
 
               <TouchableOpacity
@@ -886,8 +1209,13 @@ export function CustomerTripsScreen(props: CustomerTabProps) {
           ) : (
             <View style={[sharedStyles.emptyCard, { marginBottom: 16 }]}>
               <Text style={sharedStyles.emptyTitle}>No active trip</Text>
-              <Text style={sharedStyles.emptyText}>Book a verified driver anytime for your own vehicle.</Text>
-              <TouchableOpacity style={sharedStyles.primaryBtn} onPress={() => props.onTabSelect('Book')}>
+              <Text style={sharedStyles.emptyText}>
+                Book a verified driver anytime for your own vehicle.
+              </Text>
+              <TouchableOpacity
+                style={sharedStyles.primaryBtn}
+                onPress={() => props.onTabSelect('Book')}
+              >
                 <Text style={sharedStyles.primaryBtnText}>Book a driver</Text>
               </TouchableOpacity>
             </View>
@@ -901,16 +1229,24 @@ export function CustomerTripsScreen(props: CustomerTabProps) {
             pastBookings.slice(0, 5).map((b) => (
               <ClayCard key={b.id} style={{ marginTop: 10 }}>
                 <View style={sharedStyles.rowBetween}>
-                  <Text style={sharedStyles.cardTitle}>{b.tripType === 'VEHICLE_DELIVERY' ? 'Delivery' : 'Personal Driver'}</Text>
-                  <Text style={styles.earningBadgeText}>₹{b.estimatedPrice || b.finalPrice || 350}</Text>
+                  <Text style={sharedStyles.cardTitle}>
+                    {b.tripType === 'VEHICLE_DELIVERY' ? 'Delivery' : 'Personal Driver'}
+                  </Text>
+                  <Text style={styles.earningBadgeText}>
+                    ₹{b.estimatedPrice || b.finalPrice || 350}
+                  </Text>
                 </View>
                 <View style={sharedStyles.routeRow}>
                   <MapPin size={13} color={colors.primary} />
-                  <Text style={sharedStyles.mutedText} numberOfLines={1}>{b.pickupAddress}</Text>
+                  <Text style={sharedStyles.mutedText} numberOfLines={1}>
+                    {b.pickupAddress}
+                  </Text>
                 </View>
                 <View style={sharedStyles.routeRow}>
                   <Navigation size={13} color={colors.danger} />
-                  <Text style={sharedStyles.mutedText} numberOfLines={1}>{b.destinationAddress}</Text>
+                  <Text style={sharedStyles.mutedText} numberOfLines={1}>
+                    {b.destinationAddress}
+                  </Text>
                 </View>
               </ClayCard>
             ))
@@ -934,8 +1270,14 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
   const [supportTickets, setSupportTickets] = useState<any[]>([]);
 
   useEffect(() => {
-    api.get('/notifications').then((r) => setNotifications(r.data.data || [])).catch(() => {});
-    api.get('/support').then((r) => setSupportTickets(r.data.data || [])).catch(() => {});
+    api
+      .get('/notifications')
+      .then((r) => setNotifications(r.data.data || []))
+      .catch(() => {});
+    api
+      .get('/support')
+      .then((r) => setSupportTickets(r.data.data || []))
+      .catch(() => {});
   }, []);
 
   const handleCreateTicket = async () => {
@@ -944,31 +1286,50 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
       return;
     }
     try {
-      await api.post('/support', { subject: ticketSubject, description: ticketMsg, priority: 'MEDIUM' });
+      await api.post('/support', {
+        subject: ticketSubject,
+        description: ticketMsg,
+        priority: 'MEDIUM',
+      });
       Alert.alert('Ticket submitted', 'Our 24/7 support team will assist you shortly.');
       setTicketSubject('');
       setTicketMsg('');
       setShowSupport(false);
-      api.get('/support').then((r) => setSupportTickets(r.data.data || [])).catch(() => {});
+      api
+        .get('/support')
+        .then((r) => setSupportTickets(r.data.data || []))
+        .catch(() => {});
     } catch {
       Alert.alert('Error', 'Could not submit support ticket.');
     }
   };
 
   return (
-    <ScreenShell title="Profile" activeTab={props.activeTab} role="CUSTOMER" onTabSelect={props.onTabSelect} onLogout={props.onLogout}>
+    <ScreenShell
+      title="Profile"
+      activeTab={props.activeTab}
+      role="CUSTOMER"
+      onTabSelect={props.onTabSelect}
+      onLogout={props.onLogout}
+    >
       {/* Profile Header */}
       <ClayCard>
         <View style={sharedStyles.row}>
           <View style={styles.avatarLarge}>
-            <Text style={styles.avatarLargeText}>{(user?.firstName ?? 'U').charAt(0).toUpperCase()}</Text>
+            <Text style={styles.avatarLargeText}>
+              {(user?.firstName ?? 'U').charAt(0).toUpperCase()}
+            </Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={sharedStyles.cardTitle}>{user?.firstName} {user?.lastName}</Text>
+            <Text style={sharedStyles.cardTitle}>
+              {user?.firstName} {user?.lastName}
+            </Text>
             <Text style={sharedStyles.mutedText}>{user?.email}</Text>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
               {(user?.roles ?? ['CUSTOMER']).map((r) => (
-                <View key={r} style={styles.roleBadge}><Text style={styles.roleBadgeText}>{r}</Text></View>
+                <View key={r} style={styles.roleBadge}>
+                  <Text style={styles.roleBadgeText}>{r}</Text>
+                </View>
               ))}
             </View>
           </View>
@@ -978,7 +1339,9 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
       {/* Quick Menu Options */}
       <ClayCard style={{ marginTop: 14 }}>
         <TouchableOpacity style={styles.menuItem} onPress={() => setShowNotif(true)}>
-          <View style={styles.menuItemIcon}><Bell size={18} color={colors.primary} /></View>
+          <View style={styles.menuItemIcon}>
+            <Bell size={18} color={colors.primary} />
+          </View>
           <View style={{ flex: 1 }}>
             <Text style={sharedStyles.cardTitle}>Notifications</Text>
             <Text style={sharedStyles.mutedText}>{notifications.length} updates</Text>
@@ -986,8 +1349,16 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
           <ChevronRight size={18} color={colors.outline} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.menuItem, { borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh }]} onPress={() => setShowSupport(true)}>
-          <View style={styles.menuItemIcon}><HelpCircle size={18} color={colors.primary} /></View>
+        <TouchableOpacity
+          style={[
+            styles.menuItem,
+            { borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh },
+          ]}
+          onPress={() => setShowSupport(true)}
+        >
+          <View style={styles.menuItemIcon}>
+            <HelpCircle size={18} color={colors.primary} />
+          </View>
           <View style={{ flex: 1 }}>
             <Text style={sharedStyles.cardTitle}>24/7 Support Desk</Text>
             <Text style={sharedStyles.mutedText}>Help & ticket management</Text>
@@ -1002,11 +1373,15 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
           <View style={styles.modalCard}>
             <View style={sharedStyles.rowBetween}>
               <Text style={sharedStyles.cardTitle}>Notifications</Text>
-              <TouchableOpacity onPress={() => setShowNotif(false)}><X size={20} color={colors.outline} /></TouchableOpacity>
+              <TouchableOpacity onPress={() => setShowNotif(false)}>
+                <X size={20} color={colors.outline} />
+              </TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 300, marginTop: 10 }}>
               {notifications.length === 0 ? (
-                <Text style={[sharedStyles.mutedText, { textAlign: 'center', marginVertical: 20 }]}>No new notifications.</Text>
+                <Text style={[sharedStyles.mutedText, { textAlign: 'center', marginVertical: 20 }]}>
+                  No new notifications.
+                </Text>
               ) : (
                 notifications.map((n) => (
                   <View key={n.id} style={[styles.notifItem, n.isRead && { opacity: 0.6 }]}>
@@ -1026,7 +1401,9 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
           <View style={styles.modalCard}>
             <View style={sharedStyles.rowBetween}>
               <Text style={sharedStyles.cardTitle}>Contact Support</Text>
-              <TouchableOpacity onPress={() => setShowSupport(false)}><X size={20} color={colors.outline} /></TouchableOpacity>
+              <TouchableOpacity onPress={() => setShowSupport(false)}>
+                <X size={20} color={colors.outline} />
+              </TouchableOpacity>
             </View>
             <Text style={sharedStyles.mutedText}>Need help with a trip or vehicle?</Text>
             <View style={sharedStyles.inputWell}>
@@ -1226,76 +1603,222 @@ const styles = StyleSheet.create({
     ...clayShadow.raisedLg,
   },
   heroBlob: {
-    position: 'absolute', top: -30, right: -30, width: 120, height: 120,
-    borderRadius: 60, backgroundColor: colors.secondaryContainer, opacity: 0.6,
+    position: 'absolute',
+    top: -30,
+    right: -30,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: colors.secondaryContainer,
+    opacity: 0.6,
   },
-  heroGreeting: { fontSize: 13, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.5 },
+  heroGreeting: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   heroName: { fontSize: 24, fontWeight: '800', color: colors.onSurface, marginTop: 2 },
   heroSub: { fontSize: 13, color: colors.onSurfaceVariant, marginTop: 2, fontWeight: '500' },
   heroVehicleStrip: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: colors.surfaceContainerHigh, padding: 10, borderRadius: radii.lg, marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surfaceContainerHigh,
+    padding: 10,
+    borderRadius: radii.lg,
+    marginTop: 14,
   },
   heroVehicleIcon: {
-    width: 34, height: 34, borderRadius: radii.full, backgroundColor: colors.surfaceContainerLowest,
-    alignItems: 'center', justifyContent: 'center',
+    width: 34,
+    height: 34,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroVehicleLabel: { fontSize: 13, fontWeight: '700', color: colors.onSurface },
   heroVehicleSub: { fontSize: 11, color: colors.onSurfaceVariant },
-  heroVehicleChip: { backgroundColor: colors.primaryContainer, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
+  heroVehicleChip: {
+    backgroundColor: colors.primaryContainer,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+  },
   heroVehicleChipText: { fontSize: 10, fontWeight: '700', color: colors.onPrimary },
   quickGrid: { flexDirection: 'row', gap: 12 },
   quickCard: {
-    flex: 1, backgroundColor: colors.surfaceContainerLowest, borderRadius: radii.xl,
-    padding: 16, alignItems: 'center', ...clayShadow.raised,
+    flex: 1,
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: radii.xl,
+    padding: 16,
+    alignItems: 'center',
+    ...clayShadow.raised,
   },
-  quickIcon: { width: 44, height: 44, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  quickIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
   quickLabel: { fontSize: 13, fontWeight: '700', color: colors.onSurface },
   quickSub: { fontSize: 11, color: colors.onSurfaceVariant, marginTop: 2 },
   emptyAction: { fontSize: 13, fontWeight: '700', color: colors.primary, marginTop: 8 },
   activeCard: { borderLeftWidth: 4, borderLeftColor: colors.primary },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   typeOption: {
-    width: '48%', flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: colors.surfaceContainerHigh, padding: 10, borderRadius: radii.md,
+    width: '48%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surfaceContainerHigh,
+    padding: 10,
+    borderRadius: radii.md,
   },
   typeOptionActive: { backgroundColor: colors.primary },
   typeOptionText: { fontSize: 12, fontWeight: '600', color: colors.onSurface },
   typeOptionTextActive: { color: colors.onPrimary },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 },
-  chipItem: { backgroundColor: colors.surfaceContainerHigh, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.full },
+  chipItem: {
+    backgroundColor: colors.surfaceContainerHigh,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+  },
   chipItemActive: { backgroundColor: colors.primary },
   chipItemText: { fontSize: 12, fontWeight: '600', color: colors.onSurface },
   chipItemTextActive: { color: colors.onPrimary },
+  vehiclePreview: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: radii.lg,
+    backgroundColor: colors.secondaryContainer,
+  },
+  vehiclePreviewLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.onSurfaceVariant,
+    textTransform: 'uppercase',
+  },
+  vehiclePreviewTitle: { marginTop: 3, fontSize: 15, fontWeight: '800', color: colors.onSurface },
+  vehiclePreviewMeta: {
+    marginTop: 3,
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
+    textTransform: 'capitalize',
+  },
   deleteBtn: { padding: 8 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
   stepItem: { alignItems: 'center' },
-  stepDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center' },
+  stepDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceContainerHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepDotActive: { backgroundColor: colors.primary },
   stepDotText: { fontSize: 11, fontWeight: '700', color: colors.onSurface },
   stepLabel: { fontSize: 10, color: colors.onSurfaceVariant, marginTop: 4 },
-  stepLine: { flex: 1, height: 2, backgroundColor: colors.surfaceContainerHigh, marginHorizontal: 6, marginBottom: 14 },
+  stepLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: colors.surfaceContainerHigh,
+    marginHorizontal: 6,
+    marginBottom: 14,
+  },
   stepLineActive: { backgroundColor: colors.primary },
   rolePicker: { flexDirection: 'row', gap: 8, marginVertical: 8 },
-  roleOption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 10, borderRadius: radii.md, backgroundColor: colors.surfaceContainerHigh },
+  roleOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    padding: 10,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceContainerHigh,
+  },
   roleOptionActive: { backgroundColor: colors.primary },
   roleOptionText: { fontSize: 11, fontWeight: '700', color: colors.onSurface },
   roleOptionTextActive: { color: colors.onPrimary },
   selectedCard: { borderColor: colors.primary, borderWidth: 1.5 },
-  checkmark: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  locationLabel: { fontSize: 10, fontWeight: '800', color: colors.onSurfaceVariant, textTransform: 'uppercase' },
-  routeDivider: { height: 1, backgroundColor: colors.surfaceContainerHigh, marginVertical: 8, marginLeft: 24 },
-  priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh },
+  checkmark: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.onSurfaceVariant,
+    textTransform: 'uppercase',
+  },
+  routeDivider: {
+    height: 1,
+    backgroundColor: colors.surfaceContainerHigh,
+    marginVertical: 8,
+    marginLeft: 24,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.surfaceContainerHigh,
+  },
   priceText: { fontSize: 16, fontWeight: '800', color: colors.primary },
   earningBadgeText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  avatarLarge: { width: 48, height: 48, borderRadius: radii.full, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  avatarLarge: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarLargeText: { color: colors.onPrimary, fontSize: 20, fontWeight: '800' },
-  roleBadge: { backgroundColor: colors.primaryContainer, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.full },
+  roleBadge: {
+    backgroundColor: colors.primaryContainer,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radii.full,
+  },
   roleBadgeText: { fontSize: 10, fontWeight: '700', color: colors.onPrimary },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  menuItemIcon: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center' },
+  menuItemIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceContainerHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
-  modalCard: { backgroundColor: colors.surfaceContainerLowest, borderRadius: radii.xl, padding: 20, ...clayShadow.raisedLg },
-  notifItem: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.surfaceContainerHigh },
+  modalCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: radii.xl,
+    padding: 20,
+    ...clayShadow.raisedLg,
+  },
+  notifItem: {
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.surfaceContainerHigh,
+  },
   notifTitle: { fontSize: 13, fontWeight: '700', color: colors.onSurface },
 });
