@@ -66,6 +66,7 @@ All authenticated endpoints require: `Authorization: Bearer <jwt_token>`
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | POST | `/api/v1/bookings` | Customer | Create booking |
+| GET | `/api/v1/bookings/estimate?pickupLat=&pickupLng=&destinationLat=&destinationLng=` | Customer | Estimate distance, duration, and fare without creating a booking |
 | GET | `/api/v1/bookings` | Yes | List bookings |
 | GET | `/api/v1/bookings/:id` | Yes | Get booking details |
 | PATCH | `/api/v1/bookings/:id/status` | Yes | Transition booking state |
@@ -80,6 +81,7 @@ All authenticated endpoints require: `Authorization: Bearer <jwt_token>`
 | POST | `/api/v1/inspections` | Yes | Create inspection session |
 | GET | `/api/v1/inspections/:id` | Yes | Get inspection details |
 | POST | `/api/v1/inspections/:id/photos` | Yes | Upload inspection photo |
+| POST | `/api/v1/inspections/:id/photos/upload` | Yes | Store an authenticated image multipart upload and return its server-generated key |
 | POST | `/api/v1/inspections/:id/complete` | Yes | Complete inspection |
 
 ---

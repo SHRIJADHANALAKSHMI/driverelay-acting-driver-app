@@ -532,6 +532,16 @@ export const notifications = mysqlTable(
 );
 
 // ─── Support Tickets ───
+// Device tokens used for notifications that must reach a closed app.
+export const pushTokens = mysqlTable('push_tokens', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  userId: varchar('user_id', { length: 36 }).notNull(),
+  token: varchar('token', { length: 255 }).notNull(),
+  platform: varchar('platform', { length: 20 }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({ tokenIdx: uniqueIndex('push_tokens_token_idx').on(table.token), userIdx: index('push_tokens_user_idx').on(table.userId) }));
+
 export const supportTickets = mysqlTable(
   'support_tickets',
   {

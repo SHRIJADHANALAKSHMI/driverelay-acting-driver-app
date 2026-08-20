@@ -356,6 +356,19 @@ export function DriverTripScreen(props: DriverTabProps) {
     }
   };
 
+  const startInspection = async () => {
+    if (!activeTrip) return;
+    setBusy(true);
+    try {
+      await api.post('/bookings/' + activeTrip.id + '/transition', { toState: 'INSPECTION_PENDING' });
+      navigation.navigate('Inspection', { bookingId: activeTrip.id, stage: 'DRIVER_HANDOVER', vehicleType: activeTrip.vehicleType || 'CAR' });
+    } catch (err: any) {
+      Alert.alert('Error', err.response?.data?.error?.message || 'Could not start the inspection.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const status = activeTrip?.status;
   const isCompleted = ['TRIP_COMPLETED', 'REPORT_READY'].includes(status);
 
@@ -424,18 +437,20 @@ export function DriverTripScreen(props: DriverTabProps) {
             {status === 'DRIVER_ARRIVED' && (
               <TouchableOpacity
                 style={sharedStyles.primaryBtn}
-                onPress={() => navigation.navigate('Inspection', {
-                  bookingId: activeTrip.id,
-                  stage: 'DRIVER_HANDOVER',
-                  vehicleType: activeTrip.vehicle?.vehicleType || 'CAR',
-                })}
+                onPress={startInspection}
               >
                 <Camera size={16} color={colors.onPrimary} />
                 <Text style={sharedStyles.primaryBtnText}>Start Vehicle Inspection 📸</Text>
               </TouchableOpacity>
             )}
 
-            {['DRIVER_ARRIVED', 'INSPECTION_PENDING'].includes(status) && (
+            {status === 'INSPECTION_COMPLETED' && (
+              <TouchableOpacity style={[sharedStyles.secondaryBtn, { marginTop: 10 }]} onPress={() => transition('HANDOVER_PENDING')} disabled={busy}>
+                <Text style={sharedStyles.secondaryBtnText}>{busy ? '…' : 'Confirm Inspection Complete ✓'}</Text>
+              </TouchableOpacity>
+            )}
+
+            {status === 'HANDOVER_PENDING' && (
               <TouchableOpacity style={[sharedStyles.secondaryBtn, { marginTop: 10 }]} onPress={() => transition('VEHICLE_HANDED_OVER')} disabled={busy}>
                 <Text style={sharedStyles.secondaryBtnText}>{busy ? '…' : 'Confirm Handover Complete ✓'}</Text>
               </TouchableOpacity>
@@ -596,6 +611,16 @@ export function DriverProfileScreen(props: DriverTabProps) {
         </TouchableOpacity>
       </ClayCard>
 
+      <TouchableOpacity
+        style={[sharedStyles.primaryBtn, styles.profileSignOutButton]}
+        onPress={props.onLogout}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+      >
+        <LogOut size={18} color={colors.onPrimary} />
+        <Text style={sharedStyles.primaryBtnText}>Sign out</Text>
+      </TouchableOpacity>
+
       {/* Support Modal */}
       <Modal visible={showSupport} animationType="slide" transparent>
         <View style={styles.modalBg}>
@@ -674,4 +699,5 @@ const styles = StyleSheet.create({
   menuItemIcon: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: colors.surfaceContainerLowest, borderRadius: radii.xl, padding: 20, ...clayShadow.raisedLg },
+  profileSignOutButton: { marginTop: 16 },
 });

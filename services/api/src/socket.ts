@@ -3,6 +3,12 @@ import http from 'http';
 import jwt from 'jsonwebtoken';
 import { config } from './config/env.js';
 
+let socketServer: Server | null = null;
+
+export function emitUserNotification(userId: string, payload: Record<string, unknown>) {
+  socketServer?.to(`user_${userId}`).emit('dispatch:offer', payload);
+}
+
 interface AuthenticatedSocket extends Socket {
   user?: {
     id: string;
@@ -39,6 +45,7 @@ export function initSocket(server: http.Server) {
 
   io.on('connection', (socket: AuthenticatedSocket) => {
     console.log(`Socket connected: ${socket.id} (User: ${socket.user?.id})`);
+    if (socket.user?.id) socket.join(`user_${socket.user.id}`);
 
     // Join a specific booking tracking room
     socket.on('join_trip', (bookingId: string) => {
@@ -71,5 +78,6 @@ export function initSocket(server: http.Server) {
     });
   });
 
+  socketServer = io;
   return io;
 }

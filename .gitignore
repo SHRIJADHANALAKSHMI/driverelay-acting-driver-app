@@ -68,3 +68,6 @@ android/
 
 # Misc
 *.pem
+
+# API-managed local uploads (development only)
+services/api/.data/

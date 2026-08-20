@@ -8,6 +8,7 @@ import { DispatchService } from '../dispatch/dispatch.service.js';
 import { NotFoundError, ConflictError, BadRequestError } from '../common/errors.js';
 import { notificationService } from '../notifications/notification.service.js';
 import { tripService } from '../trips/trip.service.js';
+import type { PlatformSettings } from '../settings/settings.service.js';
 
 const dispatchService = new DispatchService();
 
@@ -22,7 +23,24 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+export function calculateBookingEstimate(
+  data: Pick<CreateBookingDTO, 'pickupLat' | 'pickupLng' | 'destinationLat' | 'destinationLng'>,
+  settings: Pick<PlatformSettings, 'baseRatePerKm' | 'minTripPrice'>,
+) {
+  const distanceKm = Math.max(1, haversineKm(data.pickupLat, data.pickupLng, data.destinationLat, data.destinationLng));
+  return {
+    distanceKm,
+    estimatedPrice: Math.max(settings.minTripPrice, Math.round(distanceKm * settings.baseRatePerKm)),
+    durationMinutes: Math.round((distanceKm / 45) * 60),
+  };
+}
+
 export class BookingService {
+  async estimateBooking(data: Pick<CreateBookingDTO, 'pickupLat' | 'pickupLng' | 'destinationLat' | 'destinationLng'>) {
+    const { settingsService } = await import('../settings/settings.service.js');
+    return calculateBookingEstimate(data, await settingsService.getSettings());
+  }
+
   async createBooking(customerId: string, data: CreateBookingDTO): Promise<BookingDTO> {
     const bookingId = crypto.randomUUID();
 
@@ -30,9 +48,7 @@ export class BookingService {
     const { settingsService } = await import('../settings/settings.service.js');
     const settings = await settingsService.getSettings();
 
-    const distanceKm = Math.max(1, haversineKm(data.pickupLat, data.pickupLng, data.destinationLat, data.destinationLng));
-    const estimatedPrice = Math.max(settings.minTripPrice, Math.round(distanceKm * settings.baseRatePerKm));
-    const durationMinutes = Math.round((distanceKm / 45) * 60); // avg 45 km/h
+    const { distanceKm, estimatedPrice, durationMinutes } = calculateBookingEstimate(data, settings);
 
     await db.insert(bookings).values({
       id: bookingId,
@@ -334,6 +350,7 @@ export class BookingService {
     let driverName: string | null = null;
     let vehicleLabel: string | null = null;
     let driverRating: number | null = null;
+    let driverPhone: string | null = null;
     let customerPhone: string | null = null;
 
     const { users } = await import('../db/schema.js');
@@ -351,6 +368,7 @@ export class BookingService {
         const userRecords = await db.select().from(users).where(eq(users.id, driverRecords[0].userId)).limit(1);
         if (userRecords.length > 0) {
           driverName = `${userRecords[0].firstName} ${userRecords[0].lastName}`;
+          driverPhone = userRecords[0].phone ?? null;
         }
       }
     }
@@ -369,7 +387,9 @@ export class BookingService {
       driverId: r.driverId ?? null,
       driverName,
       driverRating,
+      driverPhone,
       vehicleLabel,
+      vehicleType: vehicleRecords.length > 0 ? vehicleRecords[0].vehicleType : null,
       customerPhone,
       tripType: r.tripType,
       status: r.status,

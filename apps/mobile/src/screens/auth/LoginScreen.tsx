@@ -4,11 +4,10 @@ import {
   ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Car, User, ShieldCheck, Mail, Lock, Phone } from 'lucide-react-native';
+import { Car, User, ShieldCheck, Eye, EyeOff } from 'lucide-react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { colors, spacing, radii, clayShadow } from '../../theme';
-import { useNavigation } from '@react-navigation/native';
-import { BASE_URL } from '../../lib/api';
+import { validateLogin, validateRegistration, type AuthFieldErrors } from './authValidation';
 
 export function LoginScreen() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -23,55 +22,51 @@ export function LoginScreen() {
 
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
   const { signIn, registerCustomer, registerDriver } = useAuth();
-  const navigation = useNavigation<any>();
 
-  const navigateForUser = (user: { roles: string[] }) => {
-    if (user.roles.includes('DRIVER')) {
-      navigation.replace('DriverTabs');
-    } else if (user.roles.includes('CUSTOMER')) {
-      navigation.replace('CustomerTabs');
-    } else if (user.roles.includes('ADMIN')) {
-      Alert.alert('Admin Account', 'The admin console is available on the web dashboard.');
-      navigation.replace('DriverTabs');
-    } else {
-      Alert.alert('Unauthorized', 'This account does not have app access.');
-    }
+  const clearFieldError = (field: string) => {
+    setFieldErrors((current) => {
+      const { [field]: _removed, ...rest } = current;
+      return rest;
+    });
   };
 
-  const handleLogin = async (overrideEmail?: string, overridePass?: string) => {
-    const loginEmail = (overrideEmail || email).trim();
-    const loginPassword = overridePass || password;
-
-    if (!loginEmail || !loginPassword) {
-      Alert.alert('Missing details', 'Please enter your email and password.');
-      return;
+  const navigateForUser = (user: { roles: string[] }) => {
+    if (user.roles.includes('ADMIN')) {
+      Alert.alert('Admin Account', 'The admin console is available on the web dashboard.');
+    } else if (!user.roles.includes('DRIVER') && !user.roles.includes('CUSTOMER')) {
+      Alert.alert('Unauthorized', 'This account does not have app access.');
     }
+    // AuthContext updates the root navigator. Imperative replace here races with
+    // the authenticated navigator being mounted and causes the REPLACE warning.
+  };
+
+  const handleLogin = async () => {
+    const loginEmail = email.trim();
+    const loginPassword = password;
+    const errors = validateLogin(loginEmail, loginPassword);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setLoading(true);
     try {
       const user = await signIn(loginEmail, loginPassword);
       navigateForUser(user);
     } catch (err: any) {
       console.error('Login error:', err);
-      const msg =
-        err.response?.data?.error?.message ||
-        err.message ||
-        `Cannot connect to server at ${BASE_URL}. Ensure the backend API is running (pnpm dev:api).`;
-      Alert.alert('Login failed', msg);
+      const msg = err.response?.data?.error?.message || 'We could not sign you in. Check your details and try again.';
+      Alert.alert('Unable to sign in', msg);
     } finally {
       setLoading(false);
     }
   };
 
   const handleRegister = async () => {
-    if (!email.trim() || !password || !firstName.trim() || !lastName.trim()) {
-      Alert.alert('Missing fields', 'Please fill in First Name, Last Name, Email, and Password.');
-      return;
-    }
-    if (password.length < 8) {
-      Alert.alert('Password too short', 'Password must be at least 8 characters.');
-      return;
-    }
+    const errors = validateRegistration({ firstName, lastName, email, phone, password });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
     try {
@@ -91,25 +86,10 @@ export function LoginScreen() {
       navigateForUser(user);
     } catch (err: any) {
       console.error('Registration error:', err);
-      const msg =
-        err.response?.data?.error?.message ||
-        err.message ||
-        `Registration failed. Check your connection to ${BASE_URL}.`;
-      Alert.alert('Registration Failed', msg);
+      const msg = err.response?.data?.error?.message || 'We could not create your account. Please try again.';
+      Alert.alert('Unable to create account', msg);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fillDemo = (type: 'customer' | 'driver') => {
-    if (type === 'customer') {
-      setEmail('customer@driverelay.com');
-      setPassword('CustomerPassword123!');
-      handleLogin('customer@driverelay.com', 'CustomerPassword123!');
-    } else {
-      setEmail('driver@driverelay.com');
-      setPassword('DriverPassword123!');
-      handleLogin('driver@driverelay.com', 'DriverPassword123!');
     }
   };
 
@@ -139,11 +119,11 @@ export function LoginScreen() {
             <Text style={styles.title}>
               Drive<Text style={styles.titleAccent}>Relay</Text>
             </Text>
-            <Text style={styles.subtitle}>Verified drivers for your own vehicle</Text>
+            <Text style={styles.subtitle}>A simpler way to move your vehicle</Text>
 
             {/* Tagline chips */}
             <View style={styles.chipRow}>
-              {['🔒 Verified', 'AI-assisted', '📍 Live GPS'].map((chip) => (
+              {['Secure account', 'Clear trip details', 'Driver updates'].map((chip) => (
                 <View key={chip} style={styles.chip}>
                   <Text style={styles.chipText}>{chip}</Text>
                 </View>
@@ -157,13 +137,13 @@ export function LoginScreen() {
             <View style={styles.tabContainer}>
               <TouchableOpacity
                 style={[styles.tabButton, mode === 'login' && styles.tabButtonActive]}
-                onPress={() => setMode('login')}
+                onPress={() => { setMode('login'); setFieldErrors({}); }}
               >
                 <Text style={[styles.tabText, mode === 'login' && styles.tabTextActive]}>Sign In</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.tabButton, mode === 'register' && styles.tabButtonActive]}
-                onPress={() => setMode('register')}
+                onPress={() => { setMode('register'); setFieldErrors({}); }}
               >
                 <Text style={[styles.tabText, mode === 'register' && styles.tabTextActive]}>Register</Text>
               </TouchableOpacity>
@@ -181,7 +161,7 @@ export function LoginScreen() {
                   <TextInput
                     style={styles.input}
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(value) => { setEmail(value); clearFieldError('email'); }}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoComplete="email"
@@ -191,26 +171,31 @@ export function LoginScreen() {
                     onBlur={() => setFocusedField(null)}
                   />
                 </View>
+                {fieldErrors.email && <Text style={styles.fieldError}>{fieldErrors.email}</Text>}
 
                 {/* Password */}
                 <Text style={styles.label}>Password</Text>
-                <View style={[styles.inputWell, focusedField === 'password' && styles.inputWellFocused]}>
+                <View style={[styles.inputWell, styles.passwordWell, focusedField === 'password' && styles.inputWellFocused]}>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, styles.passwordInput]}
                     value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry
+                    onChangeText={(value) => { setPassword(value); clearFieldError('password'); }}
+                    secureTextEntry={!showPassword}
                     placeholder="Your password"
                     placeholderTextColor={colors.outline}
                     onFocus={() => setFocusedField('password')}
                     onBlur={() => setFocusedField(null)}
                   />
+                  <TouchableOpacity onPress={() => setShowPassword((visible) => !visible)} accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff size={18} color={colors.outline} /> : <Eye size={18} color={colors.outline} />}
+                  </TouchableOpacity>
                 </View>
+                {fieldErrors.password && <Text style={styles.fieldError}>{fieldErrors.password}</Text>}
 
                 {/* Sign in button */}
                 <TouchableOpacity
                   style={[styles.btn, loading && { opacity: 0.75 }]}
-                  onPress={() => handleLogin()}
+                  onPress={handleLogin}
                   disabled={loading}
                   activeOpacity={0.85}
                 >
@@ -221,32 +206,9 @@ export function LoginScreen() {
                   )}
                 </TouchableOpacity>
 
-                {/* Quick 1-Tap Demo Logins */}
-                <View style={styles.demoSection}>
-                  <Text style={styles.demoTitle}>Quick 1-Tap Demo Login</Text>
-                  <View style={styles.demoBtnRow}>
-                    <TouchableOpacity
-                      style={styles.demoBtn}
-                      onPress={() => fillDemo('customer')}
-                      disabled={loading}
-                    >
-                      <User size={15} color={colors.primary} />
-                      <Text style={styles.demoBtnText}>Customer Demo</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.demoBtn}
-                      onPress={() => fillDemo('driver')}
-                      disabled={loading}
-                    >
-                      <Car size={15} color={colors.primary} />
-                      <Text style={styles.demoBtnText}>Driver Demo</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
                 {/* Switch to Register link */}
                 <TouchableOpacity
-                  onPress={() => setMode('register')}
+                    onPress={() => { setMode('register'); setFieldErrors({}); }}
                   style={styles.switchLink}
                   activeOpacity={0.7}
                 >
@@ -262,10 +224,10 @@ export function LoginScreen() {
               /* ── Register Form ── */
               <View>
                 <Text style={styles.cardHeading}>Create Account</Text>
-                <Text style={styles.cardSub}>Join DriveRelay in seconds</Text>
+                <Text style={styles.cardSub}>Set up your account to get started.</Text>
 
                 {/* Role selection */}
-                <Text style={styles.label}>I want to sign up as:</Text>
+                <Text style={styles.label}>Choose your account type</Text>
                 <View style={styles.rolePicker}>
                   <TouchableOpacity
                     style={[styles.roleOption, role === 'CUSTOMER' && styles.roleOptionActive]}
@@ -273,7 +235,7 @@ export function LoginScreen() {
                   >
                     <User size={16} color={role === 'CUSTOMER' ? colors.onPrimary : colors.onSurface} />
                     <Text style={[styles.roleOptionText, role === 'CUSTOMER' && styles.roleOptionTextActive]}>
-                      Customer (Car Owner)
+                      Vehicle owner
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -282,7 +244,7 @@ export function LoginScreen() {
                   >
                     <ShieldCheck size={16} color={role === 'DRIVER' ? colors.onPrimary : colors.onSurface} />
                     <Text style={[styles.roleOptionText, role === 'DRIVER' && styles.roleOptionTextActive]}>
-                      Professional Driver
+                      Driver
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -295,13 +257,14 @@ export function LoginScreen() {
                       <TextInput
                         style={styles.input}
                         value={firstName}
-                        onChangeText={setFirstName}
-                        placeholder="John"
+                        onChangeText={(value) => { setFirstName(value); clearFieldError('firstName'); }}
+                        placeholder="First name"
                         placeholderTextColor={colors.outline}
                         onFocus={() => setFocusedField('fn')}
                         onBlur={() => setFocusedField(null)}
                       />
                     </View>
+                    {fieldErrors.firstName && <Text style={styles.fieldError}>{fieldErrors.firstName}</Text>}
                   </View>
                   <View style={{ width: 12 }} />
                   <View style={{ flex: 1 }}>
@@ -310,13 +273,14 @@ export function LoginScreen() {
                       <TextInput
                         style={styles.input}
                         value={lastName}
-                        onChangeText={setLastName}
-                        placeholder="Doe"
+                        onChangeText={(value) => { setLastName(value); clearFieldError('lastName'); }}
+                        placeholder="Last name"
                         placeholderTextColor={colors.outline}
                         onFocus={() => setFocusedField('ln')}
                         onBlur={() => setFocusedField(null)}
                       />
                     </View>
+                    {fieldErrors.lastName && <Text style={styles.fieldError}>{fieldErrors.lastName}</Text>}
                   </View>
                 </View>
 
@@ -326,46 +290,52 @@ export function LoginScreen() {
                   <TextInput
                     style={styles.input}
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(value) => { setEmail(value); clearFieldError('email'); }}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder="name@example.com"
                     placeholderTextColor={colors.outline}
                     onFocus={() => setFocusedField('regEmail')}
                     onBlur={() => setFocusedField(null)}
                   />
                 </View>
+                {fieldErrors.email && <Text style={styles.fieldError}>{fieldErrors.email}</Text>}
 
                 {/* Phone */}
-                <Text style={styles.label}>Phone number (Optional)</Text>
+                <Text style={styles.label}>Phone number <Text style={styles.optional}>Optional</Text></Text>
                 <View style={[styles.inputWell, focusedField === 'phone' && styles.inputWellFocused]}>
                   <TextInput
                     style={styles.input}
                     value={phone}
-                    onChangeText={setPhone}
+                    onChangeText={(value) => { setPhone(value); clearFieldError('phone'); }}
                     keyboardType="phone-pad"
-                    placeholder="+1 555-0199"
+                    placeholder="10-digit phone number"
                     placeholderTextColor={colors.outline}
                     onFocus={() => setFocusedField('phone')}
                     onBlur={() => setFocusedField(null)}
                   />
                 </View>
+                {fieldErrors.phone && <Text style={styles.fieldError}>{fieldErrors.phone}</Text>}
 
                 {/* Password */}
-                <Text style={styles.label}>Password (min 8 chars)</Text>
-                <View style={[styles.inputWell, focusedField === 'regPass' && styles.inputWellFocused]}>
+                <Text style={styles.label}>Password <Text style={styles.optional}>At least 8 characters</Text></Text>
+                <View style={[styles.inputWell, styles.passwordWell, focusedField === 'regPass' && styles.inputWellFocused]}>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, styles.passwordInput]}
                     value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry
-                    placeholder="Create a strong password"
+                    onChangeText={(value) => { setPassword(value); clearFieldError('password'); }}
+                    secureTextEntry={!showPassword}
+                    placeholder="Create a password"
                     placeholderTextColor={colors.outline}
                     onFocus={() => setFocusedField('regPass')}
                     onBlur={() => setFocusedField(null)}
                   />
+                  <TouchableOpacity onPress={() => setShowPassword((visible) => !visible)} accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff size={18} color={colors.outline} /> : <Eye size={18} color={colors.outline} />}
+                  </TouchableOpacity>
                 </View>
+                {fieldErrors.password && <Text style={styles.fieldError}>{fieldErrors.password}</Text>}
 
                 {/* Register button */}
                 <TouchableOpacity
@@ -383,7 +353,7 @@ export function LoginScreen() {
 
                 {/* Switch to Login link */}
                 <TouchableOpacity
-                  onPress={() => setMode('login')}
+                  onPress={() => { setMode('login'); setFieldErrors({}); }}
                   style={styles.switchLink}
                   activeOpacity={0.7}
                 >
@@ -400,7 +370,7 @@ export function LoginScreen() {
 
           {/* ── Trust badges ─────────────────────────────────────────────── */}
           <View style={styles.trustRow}>
-            {['🔒 Licence-verified drivers', '📸 AI photo inspection', '📍 Live GPS tracking'].map((t) => (
+            {['Protected sign in', 'Transparent trip details', 'Support when you need it'].map((t) => (
               <View key={t} style={styles.trustBadge}>
                 <Text style={styles.trustText}>{t}</Text>
               </View>
@@ -574,6 +544,23 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
     paddingVertical: 10,
   },
+  passwordWell: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  passwordInput: {
+    flex: 1,
+  },
+  fieldError: {
+    color: colors.error,
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  optional: {
+    color: colors.outline,
+    fontWeight: '500',
+  },
 
   nameRow: {
     flexDirection: 'row',
@@ -628,45 +615,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
 
-  demoSection: {
-    marginTop: 20,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.surfaceContainerHigh,
-    alignItems: 'center',
-  },
-  demoTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.outline,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 10,
-  },
-  demoBtnRow: {
-    flexDirection: 'row',
-    gap: 10,
-    width: '100%',
-  },
-  demoBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.surfaceContainerHigh,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.primaryFixed,
-  },
-  demoBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-
   switchLink: {
     marginTop: 14,
     alignItems: 'center',
@@ -695,4 +643,3 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
 });
-

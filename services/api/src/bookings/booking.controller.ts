@@ -18,6 +18,13 @@ const TransitionSchema = z.object({
   metadata: z.record(z.unknown()).optional(),
 });
 
+const EstimateQuerySchema = z.object({
+  pickupLat: z.coerce.number().finite().gte(-90).lte(90),
+  pickupLng: z.coerce.number().finite().gte(-180).lte(180),
+  destinationLat: z.coerce.number().finite().gte(-90).lte(90),
+  destinationLng: z.coerce.number().finite().gte(-180).lte(180),
+});
+
 // Create Booking (Customer)
 bookingRouter.post('/', requireAuth, requireRole(['CUSTOMER']), async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -28,6 +35,17 @@ bookingRouter.post('/', requireAuth, requireRole(['CUSTOMER']), async (req: Requ
     const userId = req.user!.id;
     const result = await bookingService.createBooking(userId, parsedData.data);
     res.status(201).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+bookingRouter.get('/estimate', requireAuth, requireRole(['CUSTOMER']), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = EstimateQuerySchema.safeParse(req.query);
+    if (!parsed.success) throw new BadRequestError('Invalid estimate coordinates', parsed.error.format());
+    const result = await bookingService.estimateBooking(parsed.data);
+    res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }

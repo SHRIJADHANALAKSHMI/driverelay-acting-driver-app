@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { VEHICLE_TYPES, type VehicleType, type InspectionCategory } from './enums.js';
+import { VEHICLE_TYPES, type VehicleType, type InspectionCategory } from './enums';
 
 // Registration
 export const RegisterCustomerSchema = z.object({
@@ -109,7 +109,9 @@ export interface BookingDTO {
   driverId: string | null;
   driverName?: string | null;
   driverRating?: number | null;
+  driverPhone?: string | null;
   vehicleLabel?: string | null;
+  vehicleType?: string | null;
   customerPhone?: string | null;
   tripType: string;
   status: string;
@@ -187,7 +189,6 @@ export interface InspectionDTO {
   categories?: InspectionCategory[];
   photos?: InspectionPhotoDTO[];
 }
-
 
 
 

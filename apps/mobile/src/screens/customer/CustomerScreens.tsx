@@ -11,12 +11,15 @@ import {
   FlatList,
   Modal,
 } from 'react-native';
+import * as Location from 'expo-location';
 import {
   Car,
   MapPin,
   Navigation,
   Plus,
   ChevronRight,
+  ChevronDown,
+  LogOut,
   FileText,
   CalendarPlus,
   Shield,
@@ -33,11 +36,13 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 import { api } from '../../lib/api';
+import { formatVehicleOption } from '../../lib/vehicleSelection';
 import { colors, spacing, radii, clayShadow } from '../../theme';
 import { ScreenShell } from '../../components/ScreenShell';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { TripMapView } from '../../components/TripMapView';
+import { ADDRESS_PRESETS, isResolvedPlace, placeFromSuggestion, type PlaceSelection } from '../../lib/routeSelection';
 import {
   getManufacturers,
   getModels,
@@ -789,23 +794,26 @@ export function CustomerVehiclesScreen(props: CustomerTabProps) {
 export function CustomerBookScreen(props: CustomerTabProps) {
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [vehicleId, setVehicleId] = useState('');
+  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
   const [tripType, setTripType] = useState<'PERSONAL_DRIVER' | 'VEHICLE_DELIVERY'>(
     'PERSONAL_DRIVER',
   );
   const [pickup, setPickup] = useState('');
   const [destination, setDestination] = useState('');
+  const [pickupPlace, setPickupPlace] = useState<PlaceSelection | null>(null);
+  const [destinationPlace, setDestinationPlace] = useState<PlaceSelection | null>(null);
+  const [pickupSuggestions, setPickupSuggestions] = useState<PlaceSelection[]>([]);
+  const [destinationSuggestions, setDestinationSuggestions] = useState<PlaceSelection[]>([]);
+  const [searchingField, setSearchingField] = useState<'pickup' | 'destination' | null>(null);
+  const [fareEstimate, setFareEstimate] = useState<{ distanceKm: number; durationMinutes: number; estimatedPrice: number } | null>(null);
+  const [fareLoading, setFareLoading] = useState(false);
+  const [fareError, setFareError] = useState<string | null>(null);
+  const [estimateRetry, setEstimateRetry] = useState(0);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1);
 
   // Address presets
-  const ADDRESS_PRESETS = [
-    { label: 'Airport Terminal', addr: 'Chennai International Airport, GST Road, Meenambakkam' },
-    { label: 'Central Railway Station', addr: 'Chennai Central Railway Station, Kannappar Thidal' },
-    { label: 'IT Park / OMR', addr: 'Tidel Park, Rajiv Gandhi Salai, Taramani' },
-    { label: 'Shopping Mall', addr: 'Express Avenue, Club House Rd, Royapettah' },
-  ];
-
   useEffect(() => {
     api
       .get('/vehicles')
@@ -819,8 +827,87 @@ export function CustomerBookScreen(props: CustomerTabProps) {
 
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId);
 
+  const searchPlaces = useCallback(async (field: 'pickup' | 'destination', query: string) => {
+    if (query.trim().length < 3) {
+      field === 'pickup' ? setPickupSuggestions([]) : setDestinationSuggestions([]);
+      return;
+    }
+    setSearchingField(field);
+    try {
+      const response = await api.get('/geo/search', { params: { q: query.trim() } });
+      const suggestions = (response.data.data || []).map((place: any) => placeFromSuggestion({
+        label: String(place.label), lat: Number(place.lat), lng: Number(place.lng),
+      })).filter(isResolvedPlace);
+      field === 'pickup' ? setPickupSuggestions(suggestions) : setDestinationSuggestions(suggestions);
+    } catch {
+      field === 'pickup' ? setPickupSuggestions([]) : setDestinationSuggestions([]);
+    } finally {
+      setSearchingField(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => searchPlaces('pickup', pickup), 400);
+    return () => clearTimeout(timer);
+  }, [pickup, searchPlaces]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => searchPlaces('destination', destination), 400);
+    return () => clearTimeout(timer);
+  }, [destination, searchPlaces]);
+
+  useEffect(() => {
+    if (!isResolvedPlace(pickupPlace) || !isResolvedPlace(destinationPlace)) return;
+    const timer = setTimeout(async () => {
+      setFareLoading(true);
+      setFareError(null);
+      try {
+        const response = await api.get('/bookings/estimate', { params: {
+          pickupLat: pickupPlace.lat, pickupLng: pickupPlace.lng,
+          destinationLat: destinationPlace.lat, destinationLng: destinationPlace.lng,
+        } });
+        setFareEstimate(response.data.data);
+      } catch {
+        setFareEstimate(null);
+        setFareError('Fare estimate unavailable. Please retry.');
+      } finally {
+        setFareLoading(false);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [pickupPlace, destinationPlace, estimateRetry]);
+
+  const selectPlace = (field: 'pickup' | 'destination', place: PlaceSelection) => {
+    if (field === 'pickup') {
+      setPickup(place.label); setPickupPlace(place); setPickupSuggestions([]);
+    } else {
+      setDestination(place.label); setDestinationPlace(place); setDestinationSuggestions([]);
+    }
+  };
+
+  const useCurrentLocation = async () => {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        Alert.alert('Location Permission', 'Allow location access to use your current position.');
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { latitude: lat, longitude: lng } = position.coords;
+      let label = 'Current Location';
+      try {
+        const addresses = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+        const address = addresses[0];
+        if (address) label = [address.name, address.street, address.city].filter(Boolean).join(', ') || label;
+      } catch { /* Coordinate remains valid if reverse geocoding is unavailable. */ }
+      selectPlace('pickup', { label, lat, lng });
+    } catch {
+      Alert.alert('Location Error', 'Could not determine your current location.');
+    }
+  };
+
   const submit = async () => {
-    if (!vehicleId || !pickup.trim() || !destination.trim()) {
+    if (!vehicleId || !isResolvedPlace(pickupPlace) || !isResolvedPlace(destinationPlace)) {
       Alert.alert(
         'Missing details',
         'Please select a vehicle and specify both pickup and destination.',
@@ -833,12 +920,12 @@ export function CustomerBookScreen(props: CustomerTabProps) {
       const res = await api.post('/bookings', {
         vehicleId,
         tripType,
-        pickupAddress: pickup.trim(),
-        pickupLat: 13.0827,
-        pickupLng: 80.2707,
-        destinationAddress: destination.trim(),
-        destinationLat: 13.0405,
-        destinationLng: 80.2337,
+        pickupAddress: pickupPlace.label,
+        pickupLat: pickupPlace.lat,
+        pickupLng: pickupPlace.lng,
+        destinationAddress: destinationPlace.label,
+        destinationLat: destinationPlace.lat,
+        destinationLng: destinationPlace.lng,
         notes: notes.trim() || undefined,
       });
 
@@ -945,46 +1032,43 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               <Text style={styles.emptyAction}>+ Add Vehicle Now</Text>
             </TouchableOpacity>
           ) : (
-            vehicles.map((v) => (
+            <>
               <TouchableOpacity
-                key={v.id}
-                style={[
-                  sharedStyles.clayCard,
-                  vehicleId === v.id && styles.selectedCard,
-                  { marginBottom: 10 },
-                ]}
-                onPress={() => setVehicleId(v.id)}
-                activeOpacity={0.85}
+                style={[styles.vehiclePicker, vehiclePickerOpen && styles.vehiclePickerOpen]}
+                onPress={() => setVehiclePickerOpen((open) => !open)}
+                accessibilityRole="button"
+                accessibilityLabel="Select vehicle"
+                accessibilityState={{ expanded: vehiclePickerOpen }}
               >
-                <View style={sharedStyles.row}>
-                  <View
-                    style={[
-                      sharedStyles.iconCircle,
-                      vehicleId === v.id && { backgroundColor: colors.primaryContainer },
-                    ]}
-                  >
-                    <Car
-                      size={20}
-                      color={vehicleId === v.id ? colors.onPrimary : colors.primary}
-                      strokeWidth={2.5}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={sharedStyles.cardTitle}>
-                      {v.make} {v.model}
-                    </Text>
-                    <Text style={sharedStyles.mutedText}>
-                      {v.registrationNumber} · {v.vehicleType}
-                    </Text>
-                  </View>
-                  {vehicleId === v.id && (
-                    <View style={styles.checkmark}>
-                      <Text style={{ color: '#FFF', fontWeight: '800' }}>✓</Text>
-                    </View>
-                  )}
-                </View>
+                <Car size={18} color={colors.primary} />
+                <Text style={[styles.vehiclePickerText, !selectedVehicle && styles.vehiclePickerPlaceholder]} numberOfLines={1}>
+                  {selectedVehicle ? formatVehicleOption(selectedVehicle) : 'Choose a vehicle'}
+                </Text>
+                <ChevronDown size={18} color={colors.outline} />
               </TouchableOpacity>
-            ))
+
+              {vehiclePickerOpen && (
+                <View style={styles.vehicleDropdown} accessibilityLabel="Vehicle options">
+                  <Text style={styles.vehicleDropdownLabel}>Choose your vehicle</Text>
+                  {vehicles.map((v) => (
+                    <TouchableOpacity
+                      key={v.id}
+                      style={[styles.vehiclePickerOption, vehicleId === v.id && styles.vehiclePickerOptionActive]}
+                      onPress={() => { setVehicleId(v.id); setVehiclePickerOpen(false); }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: vehicleId === v.id }}
+                    >
+                      <Car size={18} color={vehicleId === v.id ? colors.primary : colors.outline} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.vehiclePickerOptionTitle}>{v.make} {v.model}</Text>
+                        <Text style={styles.vehiclePickerOptionMeta}>{v.registrationNumber} · {v.year} · {v.vehicleType}</Text>
+                      </View>
+                      {vehicleId === v.id && <CheckCircle2 size={20} color={colors.primary} />}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </>
           )}
 
           <TouchableOpacity
@@ -1009,9 +1093,20 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               placeholder="e.g. 14 Anna Salai, Chennai"
               placeholderTextColor={colors.outline}
               value={pickup}
-              onChangeText={setPickup}
+              onChangeText={(value) => { setPickup(value); setPickupPlace(null); }}
             />
           </View>
+          <TouchableOpacity style={styles.currentLocationBtn} onPress={useCurrentLocation}>
+            <Navigation size={14} color={colors.primary} />
+            <Text style={styles.currentLocationText}>Use current location</Text>
+          </TouchableOpacity>
+          {searchingField === 'pickup' && <ActivityIndicator size="small" color={colors.primary} />}
+          {pickupSuggestions.map((place) => (
+            <TouchableOpacity key={`${place.lat}:${place.lng}`} style={styles.suggestionRow} onPress={() => selectPlace('pickup', place)}>
+              <MapPin size={14} color={colors.primary} />
+              <Text style={styles.suggestionText}>{place.label}</Text>
+            </TouchableOpacity>
+          ))}
 
           <Text style={[sharedStyles.mutedText, { marginTop: 12 }]}>Destination</Text>
           <View style={sharedStyles.inputWell}>
@@ -1020,9 +1115,16 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               placeholder="e.g. Chennai Airport Terminal 2"
               placeholderTextColor={colors.outline}
               value={destination}
-              onChangeText={setDestination}
+              onChangeText={(value) => { setDestination(value); setDestinationPlace(null); }}
             />
           </View>
+          {searchingField === 'destination' && <ActivityIndicator size="small" color={colors.primary} />}
+          {destinationSuggestions.map((place) => (
+            <TouchableOpacity key={`${place.lat}:${place.lng}`} style={styles.suggestionRow} onPress={() => selectPlace('destination', place)}>
+              <MapPin size={14} color={colors.danger} />
+              <Text style={styles.suggestionText}>{place.label}</Text>
+            </TouchableOpacity>
+          ))}
 
           {/* Quick Presets */}
           <Text style={[sharedStyles.mutedText, { marginTop: 12 }]}>
@@ -1033,7 +1135,7 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               <TouchableOpacity
                 key={p.label}
                 style={styles.chipItem}
-                onPress={() => setDestination(p.addr)}
+                onPress={() => selectPlace('destination', p)}
               >
                 <Text style={styles.chipItemText}>📍 {p.label}</Text>
               </TouchableOpacity>
@@ -1060,9 +1162,9 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               style={[
                 sharedStyles.primaryBtn,
                 { flex: 1, marginTop: 0 },
-                (!pickup.trim() || !destination.trim()) && sharedStyles.primaryBtnDisabled,
+                (!isResolvedPlace(pickupPlace) || !isResolvedPlace(destinationPlace)) && sharedStyles.primaryBtnDisabled,
               ]}
-              disabled={!pickup.trim() || !destination.trim()}
+              disabled={!isResolvedPlace(pickupPlace) || !isResolvedPlace(destinationPlace)}
               onPress={() => setStep(3)}
             >
               <Text style={sharedStyles.primaryBtnText}>Review Booking →</Text>
@@ -1118,14 +1220,34 @@ export function CustomerBookScreen(props: CustomerTabProps) {
               </View>
             </View>
 
+            {isResolvedPlace(pickupPlace) && isResolvedPlace(destinationPlace) && (
+              <View>
+                <Text style={[sharedStyles.mutedText, { marginTop: 12 }]}>Pickup and destination on map</Text>
+                <TripMapView
+                  pickupLat={pickupPlace.lat}
+                  pickupLng={pickupPlace.lng}
+                  pickupAddress={pickupPlace.label}
+                  destinationLat={destinationPlace.lat}
+                  destinationLng={destinationPlace.lng}
+                  destinationAddress={destinationPlace.label}
+                  height={220}
+                />
+              </View>
+            )}
+
             {notes ? (
               <Text style={[sharedStyles.mutedText, { marginTop: 10 }]}>📝 Note: {notes}</Text>
             ) : null}
 
             <View style={styles.priceRow}>
               <Text style={sharedStyles.mutedText}>Estimated Fare</Text>
-              <Text style={styles.priceText}>₹350 - ₹450</Text>
+              {fareLoading ? <ActivityIndicator size="small" color={colors.primary} /> : (
+                <Text style={styles.priceText}>{fareEstimate ? `₹${fareEstimate.estimatedPrice}` : '—'}</Text>
+              )}
             </View>
+            {fareEstimate && <Text style={sharedStyles.mutedText}>{fareEstimate.distanceKm.toFixed(1)} km · approx. {fareEstimate.durationMinutes} min</Text>}
+            {fareError && <Text style={styles.fareError}>{fareError}</Text>}
+            {fareError && <TouchableOpacity onPress={() => { setFareEstimate(null); setFareError(null); setEstimateRetry((value) => value + 1); }}><Text style={styles.retryText}>Retry estimate</Text></TouchableOpacity>}
           </ClayCard>
 
           <View style={[sharedStyles.row, { gap: 10, marginTop: 16 }]}>
@@ -1362,6 +1484,20 @@ export function CustomerProfileScreen(props: CustomerTabProps) {
           <View style={{ flex: 1 }}>
             <Text style={sharedStyles.cardTitle}>24/7 Support Desk</Text>
             <Text style={sharedStyles.mutedText}>Help & ticket management</Text>
+          </View>
+          <ChevronRight size={18} color={colors.outline} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.menuItem, { borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh }]}
+          onPress={props.onLogout}
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+        >
+          <View style={styles.menuItemIcon}><LogOut size={18} color={colors.danger} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={[sharedStyles.cardTitle, { color: colors.danger }]}>Sign out</Text>
+            <Text style={sharedStyles.mutedText}>Sign out of this account on this device</Text>
           </View>
           <ChevronRight size={18} color={colors.outline} />
         </TouchableOpacity>
@@ -1760,6 +1896,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  vehiclePicker: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 14, borderRadius: radii.lg, backgroundColor: colors.surfaceContainerLowest, borderWidth: 1.5, borderColor: colors.outlineVariant, ...clayShadow.raised },
+  vehiclePickerOpen: { borderColor: colors.primary, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  vehiclePickerText: { flex: 1, color: colors.onSurface, fontSize: 14, fontWeight: '700' },
+  vehiclePickerPlaceholder: { color: colors.outline, fontWeight: '500' },
+  vehiclePickerOverlay: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
+  vehiclePickerCard: { maxHeight: '80%', padding: 20, borderRadius: radii.xl, backgroundColor: colors.surfaceContainerLowest, ...clayShadow.raisedLg },
+  vehiclePickerOption: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginTop: 10, borderRadius: radii.md, backgroundColor: colors.surfaceContainerHigh },
+  vehiclePickerOptionActive: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.primaryContainer },
+  vehiclePickerOptionTitle: { color: colors.onSurface, fontSize: 14, fontWeight: '800' },
+  vehiclePickerOptionMeta: { color: colors.onSurfaceVariant, fontSize: 11, marginTop: 2 },
+  vehicleDropdown: { padding: 12, borderWidth: 1.5, borderTopWidth: 0, borderColor: colors.primary, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg, backgroundColor: colors.surfaceContainerLowest },
+  vehicleDropdownLabel: { color: colors.onSurfaceVariant, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', marginBottom: 2 },
   locationLabel: {
     fontSize: 10,
     fontWeight: '800',
@@ -1782,6 +1930,15 @@ const styles = StyleSheet.create({
     borderTopColor: colors.surfaceContainerHigh,
   },
   priceText: { fontSize: 16, fontWeight: '800', color: colors.primary },
+  currentLocationBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingVertical: 4 },
+  currentLocationText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: radii.md, backgroundColor: colors.surfaceContainerHigh, marginTop: 4 },
+  suggestionText: { flex: 1, color: colors.onSurface, fontSize: 12 },
+  routeMap: { height: 180, marginTop: 8, borderRadius: radii.lg },
+  mapFallback: { flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 12, padding: 10, borderRadius: radii.md, backgroundColor: colors.surfaceContainerHigh },
+  mapFallbackText: { flex: 1, color: colors.onSurfaceVariant, fontSize: 11 },
+  fareError: { marginTop: 8, color: colors.danger, fontSize: 12 },
+  retryText: { marginTop: 4, color: colors.primary, fontWeight: '700', fontSize: 12 },
   earningBadgeText: { fontSize: 13, fontWeight: '700', color: colors.primary },
   avatarLarge: {
     width: 48,

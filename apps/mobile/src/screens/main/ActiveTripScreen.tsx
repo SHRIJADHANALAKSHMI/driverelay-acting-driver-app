@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import * as Location from 'expo-location';
 import {
   View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, SafeAreaView, ScrollView,
 } from 'react-native';
@@ -9,13 +10,14 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { colors, spacing, radii, clayShadow } from '../../theme';
 import { sharedStyles } from '../customer/CustomerScreens';
 import { TripMapView } from '../../components/TripMapView';
+import { useAuth } from '../../contexts/AuthContext';
 
 export function ActiveTripScreen() {
   const [activeTrip, setActiveTrip] = useState<any>(null);
   const [inspection, setInspection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
+  const { user } = useAuth();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const paramBookingId = route.params?.bookingId;
@@ -78,31 +80,36 @@ export function ActiveTripScreen() {
     };
   }, [fetchActiveTrip]);
 
-  // GPS Simulator for testing
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (isSimulating && activeTrip) {
-      getSocket().then((socket) => {
-        let currentLat = activeTrip.pickupLat || 13.0827;
-        let currentLng = activeTrip.pickupLng || 80.2707;
-        interval = setInterval(() => {
-          currentLat += 0.0002;
-          currentLng += 0.0002;
-          setDriverLocation({ lat: currentLat, lng: currentLng });
+    let subscription: Location.LocationSubscription | null = null;
+    let cancelled = false;
+    if (!user?.roles.includes('DRIVER') || !activeTrip) return;
+
+    (async () => {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted' || cancelled) return;
+      const socket = await getSocket();
+      subscription = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 },
+        (location) => {
+          const { latitude: lat, longitude: lng, speed, heading } = location.coords;
+          setDriverLocation({ lat, lng });
           socket.emit('driver_location_update', {
             bookingId: activeTrip.id,
-            lat: currentLat,
-            lng: currentLng,
-            speed: 38,
-            heading: 45,
+            lat,
+            lng,
+            speed: speed ?? 0,
+            heading: heading ?? 0,
           });
-        }, 1500);
-      });
-    }
+        },
+      );
+    })().catch((error) => console.error('Unable to start driver GPS tracking:', error));
+
     return () => {
-      if (interval) clearInterval(interval);
+      cancelled = true;
+      subscription?.remove();
     };
-  }, [isSimulating, activeTrip]);
+  }, [activeTrip, user?.roles]);
 
   const handleCancelTrip = () => {
     if (!activeTrip) return;
@@ -191,28 +198,28 @@ export function ActiveTripScreen() {
           destinationAddress={activeTrip.destinationAddress}
           driverLat={driverLocation?.lat}
           driverLng={driverLocation?.lng}
-          driverName={activeTrip.driver?.name || 'Driver'}
+          driverName={activeTrip.driverName || 'Driver'}
           height={210}
         />
 
         {/* ── Driver Profile Card ─────────────────────────────────────────── */}
-        {activeTrip.driver ? (
+        {activeTrip.driverId || activeTrip.driverName ? (
           <View style={[sharedStyles.clayCard, { marginBottom: 14 }]}>
             <View style={sharedStyles.row}>
               <View style={styles.driverAvatar}>
                 <Text style={styles.driverAvatarText}>
-                  {(activeTrip.driver.name || 'D').charAt(0).toUpperCase()}
+                  {(activeTrip.driverName || 'D').charAt(0).toUpperCase()}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={sharedStyles.cardTitle}>{activeTrip.driver.name}</Text>
+                <Text style={sharedStyles.cardTitle}>{activeTrip.driverName}</Text>
                 <Text style={sharedStyles.mutedText}>
-                  ⭐ {activeTrip.driver.rating ? Number(activeTrip.driver.rating).toFixed(1) : '5.0'} · Verified Driver
+                  ⭐ {activeTrip.driverRating ? Number(activeTrip.driverRating).toFixed(1) : '5.0'} · Verified Driver
                 </Text>
               </View>
               <TouchableOpacity
                 style={styles.callBtn}
-                onPress={() => Alert.alert('Contact Driver', `Connecting to driver at ${activeTrip.driver.phone || '+91 98765 43210'}`)}
+                onPress={() => Alert.alert('Contact Driver', `Connecting to driver at ${activeTrip.driverPhone || 'the driver contact details are not available yet'}`)}
               >
                 <Phone size={16} color={colors.onPrimary} />
               </TouchableOpacity>
@@ -238,6 +245,10 @@ export function ActiveTripScreen() {
               <Text style={sharedStyles.cardTitle}>{activeTrip.pickupAddress}</Text>
             </View>
           </View>
+          {activeTrip.vehicleLabel && (
+            <Text style={[sharedStyles.mutedText, { marginTop: 12 }]}>Vehicle: {activeTrip.vehicleLabel}</Text>
+          )}
+
           <View style={styles.routeDivider} />
           <View style={sharedStyles.routeRow}>
             <Navigation size={16} color={colors.danger} strokeWidth={2.5} />
@@ -272,7 +283,7 @@ export function ActiveTripScreen() {
             onPress={() => navigation.navigate('Inspection', {
               bookingId: activeTrip.id,
               stage: 'CUSTOMER_BEFORE_HANDOVER',
-              vehicleType: activeTrip.vehicle?.vehicleType || 'CAR',
+              vehicleType: activeTrip.vehicleType || 'CAR',
             })}
             activeOpacity={0.85}
           >
@@ -283,20 +294,14 @@ export function ActiveTripScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* ── GPS Simulation toggle for developer testing ───────────────────── */}
-        <View style={[sharedStyles.clayCard, { marginBottom: 20 }]}>
-          <View style={sharedStyles.rowBetween}>
-            <Text style={styles.locationLabel}>Developer Testing</Text>
-            <TouchableOpacity
-              style={[styles.simBtn, isSimulating && styles.simBtnActive]}
-              onPress={() => setIsSimulating(!isSimulating)}
-            >
-              <Text style={[styles.simBtnText, isSimulating && styles.simBtnTextActive]}>
-                {isSimulating ? 'Stop GPS Sim' : 'Start GPS Sim'}
-              </Text>
-            </TouchableOpacity>
+        {user?.roles.includes('DRIVER') && (
+          <View style={[sharedStyles.clayCard, { marginBottom: 20 }]}>
+            <Text style={styles.locationLabel}>Live GPS</Text>
+            <Text style={sharedStyles.mutedText}>
+              {driverLocation ? 'Your device location is being shared for this active trip.' : 'Waiting for foreground location permission and a GPS fix.'}
+            </Text>
           </View>
-        </View>
+        )}
 
         {/* Cancel button */}
         {['REQUESTED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED'].includes(activeTrip.status) && (

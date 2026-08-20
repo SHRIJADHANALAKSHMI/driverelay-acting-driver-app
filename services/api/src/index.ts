@@ -19,6 +19,7 @@ import { AppError } from './common/errors.js';
 import { requireAuth, requireRole } from './auth/auth.middleware.js';
 import http from 'http';
 import { initSocket } from './socket.js';
+import { storageProvider } from './storage/storage.js';
 import { db } from './db/index.js';
 import { sql } from 'drizzle-orm';
 

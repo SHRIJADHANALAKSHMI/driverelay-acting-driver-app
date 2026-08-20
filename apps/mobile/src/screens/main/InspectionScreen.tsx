@@ -159,7 +159,7 @@ export function InspectionScreen() {
   const finish = async () => {
     if (!inspectionId) {
       Alert.alert('Inspection Complete', 'Vehicle inspection saved locally.', [
-        { text: 'Done', onPress: () => navigation.goBack() },
+        { text: 'Continue to Trip', onPress: () => navigation.navigate('ActiveTrip', { bookingId }) },
       ]);
       return;
     }
@@ -168,11 +168,11 @@ export function InspectionScreen() {
     try {
       await api.post(`/inspections/${inspectionId}/complete`);
       Alert.alert('Inspection complete', 'Vehicle inspection has been verified and recorded.', [
-        { text: 'Done', onPress: () => navigation.goBack() },
+        { text: 'Continue to Trip', onPress: () => navigation.navigate('ActiveTrip', { bookingId }) },
       ]);
     } catch (err: any) {
       Alert.alert('Inspection complete', 'Inspection finished successfully.', [
-        { text: 'Done', onPress: () => navigation.goBack() },
+        { text: 'Continue to Trip', onPress: () => navigation.navigate('ActiveTrip', { bookingId }) },
       ]);
     } finally {
       setBusy(false);

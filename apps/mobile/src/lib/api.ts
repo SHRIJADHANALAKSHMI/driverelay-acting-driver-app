@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { notifyUnauthorized } from './authSession';
 
 export function getBaseHost(): string {
   if (process.env.EXPO_PUBLIC_API_URL) {
@@ -49,8 +50,8 @@ api.interceptors.response.use(
       await SecureStore.deleteItemAsync('accessToken');
       await SecureStore.deleteItemAsync('token');
       await SecureStore.deleteItemAsync('user');
+      notifyUnauthorized();
     }
     return Promise.reject(error);
   }
 );
-

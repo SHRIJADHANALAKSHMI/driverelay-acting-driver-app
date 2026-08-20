@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View } from 'react-native';
@@ -25,12 +25,15 @@ import {
 import { ActiveTripScreen } from './src/screens/main/ActiveTripScreen';
 import { InspectionCameraScreen } from './src/screens/main/InspectionCameraScreen';
 import { InspectionScreen } from './src/screens/main/InspectionScreen';
+import { getAuthenticatedRoute } from './src/lib/navigationState';
+import { useDispatchAlerts } from './src/lib/useDispatchAlerts';
 
 const Stack = createNativeStackNavigator();
 
 function RoleTabs({ role }: { role: string }) {
   const [tab, setTab] = useState<string>('Home');
   const { signOut } = useAuth();
+  useDispatchAlerts(role === 'DRIVER');
 
   const common = {
     onTabSelect: setTab,
@@ -62,22 +65,8 @@ function RoleTabs({ role }: { role: string }) {
 
 function RootNavigator() {
   const { user, isLoading } = useAuth();
-  const [initialRoute, setInitialRoute] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isLoading) {
-      if (user) {
-        setInitialRoute(
-          user.roles.includes('DRIVER')   ? 'DriverTabs'   :
-          user.roles.includes('CUSTOMER') ? 'CustomerTabs' : 'Login'
-        );
-      } else {
-        setInitialRoute('Login');
-      }
-    }
-  }, [isLoading, user]);
-
-  if (!initialRoute) {
+  if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFF8F4' }}>
         <ActivityIndicator size="large" color="#A73A05" />
@@ -86,14 +75,20 @@ function RootNavigator() {
   }
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Login"         component={LoginScreen} />
-        <Stack.Screen name="CustomerTabs">{() => <RoleTabs role="CUSTOMER" />}</Stack.Screen>
-        <Stack.Screen name="DriverTabs">{() => <RoleTabs role="DRIVER" />}</Stack.Screen>
-        <Stack.Screen name="ActiveTrip"   component={ActiveTripScreen} />
-        <Stack.Screen name="InspectionCamera" component={InspectionCameraScreen} />
-        <Stack.Screen name="Inspection"   component={InspectionScreen} />
+    <NavigationContainer key={user ? `authenticated-${user.id}` : 'unauthenticated'}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {user ? (
+          <>
+            <Stack.Screen name={getAuthenticatedRoute(user.roles)}>
+              {() => <RoleTabs role={user.roles.includes('DRIVER') ? 'DRIVER' : 'CUSTOMER'} />}
+            </Stack.Screen>
+            <Stack.Screen name="ActiveTrip" component={ActiveTripScreen} />
+            <Stack.Screen name="InspectionCamera" component={InspectionCameraScreen} />
+            <Stack.Screen name="Inspection" component={InspectionScreen} />
+          </>
+        ) : (
+          <Stack.Screen name="Login" component={LoginScreen} />
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -124,5 +119,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-
-

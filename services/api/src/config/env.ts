@@ -26,6 +26,13 @@ const envSchema = z.object({
 
   // External APIs
   GOOGLE_MAPS_API_KEY: z.string().optional(),
+  STORAGE_PROVIDER: z.enum(['local', 'r2']).default('local'),
+  STORAGE_LOCAL_ROOT: z.string().default('./.data/uploads'),
+  STORAGE_MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
+  STORAGE_R2_BUCKET: z.string().optional(),
+  STORAGE_R2_ACCOUNT_ID: z.string().optional(),
+  STORAGE_R2_ACCESS_KEY: z.string().optional(),
+  STORAGE_R2_SECRET: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -58,5 +65,9 @@ export const config = {
     ai: parsedEnv.data.AI_SERVICE_URL,
   },
   googleMapsApiKey: parsedEnv.data.GOOGLE_MAPS_API_KEY,
+  storage: {
+    provider: parsedEnv.data.STORAGE_PROVIDER,
+    rootDir: parsedEnv.data.STORAGE_LOCAL_ROOT,
+    maxUploadBytes: parsedEnv.data.STORAGE_MAX_UPLOAD_BYTES,
+  },
 } as const;
-

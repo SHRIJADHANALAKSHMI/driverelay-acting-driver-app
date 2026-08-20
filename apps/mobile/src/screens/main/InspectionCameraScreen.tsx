@@ -17,6 +17,7 @@ export function InspectionCameraScreen() {
   const [inspection, setInspection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
   
   const navigation = useNavigation<any>();
@@ -33,14 +34,10 @@ export function InspectionCameraScreen() {
       setInspection(res.data.data);
     } catch (err: any) {
       if (err.response?.status === 404) {
-        // Fallback for mocked backend if GET isn't implemented:
-        // We'll construct a mock local state.
-        setInspection({
-          id: inspectionId,
-          completedCategories: [],
-        });
+        setLoadError('Inspection session was not found. Please return to the trip and start the inspection again.');
       } else {
         console.error('Failed to fetch inspection', err);
+        setLoadError('Could not load the inspection session.');
       }
     } finally {
       setLoading(false);
@@ -63,10 +60,21 @@ export function InspectionCameraScreen() {
     );
   }
 
-  if (loading || !inspection) {
+  if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (loadError || !inspection) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.permissionText}>{loadError || 'Inspection unavailable.'}</Text>
+        <TouchableOpacity style={styles.primaryBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.btnText}>Return to Trip</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -98,12 +106,21 @@ export function InspectionCameraScreen() {
 
       if (!photo) throw new Error('Failed to take photo');
 
-      // Upload to API
-      // In a real app we would use FormData to upload the file to S3, then send the key to our API.
-      // For MVP, we'll send a mock key and use the base64 just to prove the flow.
+      const form = new FormData();
+      form.append('category', nextCategory);
+      form.append('photo', {
+        uri: photo.uri,
+        name: `${nextCategory.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.jpg`,
+        type: 'image/jpeg',
+      } as any);
+      const uploadResponse = await api.post(`/inspections/${inspectionId}/photos/upload`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const stored = uploadResponse.data.data;
+
       await api.post(`/inspections/${inspectionId}/photos`, {
         category: nextCategory,
-        storageKey: `mobile-photo-${Date.now()}.jpg`,
+        storageKey: stored.key,
         mimeType: 'image/jpeg',
         sizeBytes: photo.base64 ? photo.base64.length : 1024,
       });

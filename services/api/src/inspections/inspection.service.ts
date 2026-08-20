@@ -223,7 +223,7 @@ export class InspectionService {
       // Update Booking state based on stage
       let nextStatus = '';
       if (inspection.stage === 'CUSTOMER_BEFORE_HANDOVER' || inspection.stage === 'DRIVER_HANDOVER') {
-        nextStatus = 'TRIP_STARTED';
+        nextStatus = 'INSPECTION_COMPLETED';
       } else if (inspection.stage === 'TRIP_COMPLETION') {
         nextStatus = 'REPORT_PROCESSING';
       }

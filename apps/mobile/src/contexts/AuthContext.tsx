@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '../lib/api';
+import { registerUnauthorizedHandler } from '../lib/authSession';
 
 interface AuthUser {
   id: string;
@@ -95,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  useEffect(() => registerUnauthorizedHandler(() => signOut()), []);
+
   return (
     <AuthContext.Provider value={{ user, isLoading, signIn, registerCustomer, registerDriver, signOut }}>
       {children}
@@ -107,4 +110,3 @@ export function useAuth(): AuthContextType {
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
 }
-

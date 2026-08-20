@@ -1,4 +1,4 @@
-import type { VehicleType } from './enums.js';
+import type { VehicleType } from './enums';
 
 export interface VehicleCatalogModel {
   model: string;

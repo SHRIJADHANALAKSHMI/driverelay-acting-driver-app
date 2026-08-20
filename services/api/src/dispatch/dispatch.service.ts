@@ -95,6 +95,7 @@ export class DispatchService {
         type: 'DISPATCH_OFFER',
         referenceId: bookingId,
         referenceType: 'BOOKING',
+        dispatchId,
       });
     }
 

@@ -6,6 +6,18 @@ import { BadRequestError } from '../common/errors.js';
 import { db } from '../db/index.js';
 import { drivers } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
+import multer from 'multer';
+import { config } from '../config/env.js';
+import { generateStorageKey, imageExtensionForMime, storageProvider } from '../storage/storage.js';
+import { validateImageUpload } from '../storage/upload-validation.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: config.storage.maxUploadBytes },
+  fileFilter: (_req, file, callback) => {
+    callback(null, Boolean(imageExtensionForMime(file.mimetype)));
+  },
+});
 
 export const inspectionRouter = Router();
 const inspectionService = new InspectionService();
@@ -63,6 +75,29 @@ inspectionRouter.post('/:id/photos', requireAuth, async (req: Request, res: Resp
   } catch (error) {
     next(error);
   }
+});
+
+inspectionRouter.post('/:id/photos/upload', requireAuth, (req: Request, res: Response, next: NextFunction) => {
+  upload.single('photo')(req, res, async (uploadError) => {
+    try {
+      if (uploadError) throw new BadRequestError(uploadError.message);
+      if (!req.file) throw new BadRequestError('An image file is required in the photo field');
+      const validation = validateImageUpload(req.file.mimetype, req.file.size, config.storage.maxUploadBytes);
+      if (!validation.valid) throw new BadRequestError(validation.reason);
+      const category = typeof req.body.category === 'string' ? req.body.category.trim() : '';
+      if (!category) throw new BadRequestError('Photo category is required');
+
+      const inspectorId = await resolveInspectorId(req);
+      const inspection = await inspectionService.getInspection(req.params.id as string);
+      if (inspection.inspectorId !== inspectorId) throw new BadRequestError('Not authorized for this inspection');
+
+      const key = generateStorageKey(req.params.id as string, req.file.mimetype);
+      const stored = await storageProvider.putObject({ key, contentType: req.file.mimetype, body: req.file.buffer });
+      res.status(201).json({ success: true, data: { key: stored.key, path: stored.path } });
+    } catch (error) {
+      next(error);
+    }
+  });
 });
 
 // Complete Inspection

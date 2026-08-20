@@ -2,7 +2,7 @@
 
 ## Overview
 
-DriveRelay uses a service-oriented architecture with clear separation between web frontend, mobile clients, backend API, AI service, database, and object storage.
+DriveRelay uses a service-oriented architecture with clear separation between web frontend, mobile clients, backend API, AI service, database, and a swappable object-storage provider. The current local filesystem provider is development/local-only because this repository has no Render persistent-disk configuration; Cloudflare R2 remains the intended deployment provider once credentials and an adapter are supplied. The current AI image-quality endpoints accept multipart image files directly and do not retrieve API-local storage keys, so local uploads are persisted for inspection metadata but are not yet AI-readable through a shared storage retrieval contract.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐

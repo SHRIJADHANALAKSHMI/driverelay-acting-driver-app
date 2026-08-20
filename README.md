@@ -159,16 +159,22 @@ infra/          # deployment config
 See `docs/refactor-audit.md` for the full engineering audit and implementation phases.
 
 driver : janesh
-pass : janesh
+pass : 12345678
+
+user : shrija
+pass : 12345678
 
 admin@driverelay.com
 AdminPassword123!
 
-
+//to run mobile scan the qr code after running npx expo start . note in another terminal run backend in root
+folder pnpm --filter @driverelay/api dev
 mobile 
 cd apps/mobile
 npx expo start
 
 
 pnpm --filter @driverelay/api dev
+npx expo start -c 
+
 npx expo start -c 

@@ -35,6 +35,7 @@
     "plugins": [
       "expo-camera",
       "expo-location",
+      "expo-notifications",
       "expo-secure-store",
       "expo-font"
     ],
