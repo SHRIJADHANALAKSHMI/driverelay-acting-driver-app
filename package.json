@@ -8,6 +8,7 @@
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@driverelay/web",
     "dev:api": "turbo run dev --filter=@driverelay/api",
+    "dev:mobile": "cd apps/mobile && npx expo start -c",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

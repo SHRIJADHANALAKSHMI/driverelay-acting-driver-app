@@ -10,19 +10,19 @@ export interface TabItem {
 }
 
 const CUSTOMER_TABS: TabItem[] = [
-  { key: 'Home',     label: 'Home',     icon: Home },
+  { key: 'Home', label: 'Home', icon: Home },
   { key: 'Vehicles', label: 'Vehicles', icon: Car },
-  { key: 'Book',     label: 'Book',     icon: CalendarPlus },
-  { key: 'Trips',    label: 'Trips',    icon: Route },
-  { key: 'Profile',  label: 'Profile',  icon: User },
+  { key: 'Book', label: 'Book', icon: CalendarPlus },
+  { key: 'Trips', label: 'Trips', icon: Route },
+  { key: 'Profile', label: 'Profile', icon: User },
 ];
 
 const DRIVER_TABS: TabItem[] = [
-  { key: 'Home',     label: 'Home',     icon: Home },
+  { key: 'Home', label: 'Home', icon: Home },
   { key: 'Requests', label: 'Requests', icon: Bell },
-  { key: 'Trip',     label: 'Trip',     icon: MapPin },
-  { key: 'History',  label: 'History',  icon: Clock },
-  { key: 'Profile',  label: 'Profile',  icon: User },
+  { key: 'Trip', label: 'Trip', icon: MapPin },
+  { key: 'History', label: 'History', icon: Clock },
+  { key: 'Profile', label: 'Profile', icon: User },
 ];
 
 export function getTabs(role: string): TabItem[] {
@@ -45,22 +45,26 @@ export function BottomTabs({ role, active, onSelect }: BottomTabsProps) {
         return (
           <TouchableOpacity
             key={tab.key}
-            style={[styles.item, isActive && styles.itemActive]}
+            style={styles.item}
             onPress={() => onSelect(tab.key)}
             accessibilityLabel={tab.label}
             accessibilityRole="tab"
             activeOpacity={0.7}
           >
-            <View style={[styles.iconWrap, isActive && styles.iconWrapActive]}>
-              <Icon
-                size={20}
-                color={isActive ? colors.primary : colors.onSurfaceVariant}
-                strokeWidth={isActive ? 2.5 : 2}
-              />
-            </View>
+            {/* Icon — color only changes, no pill */}
+            <Icon
+              size={22}
+              color={isActive ? colors.primary : colors.onSurfaceVariant}
+              strokeWidth={isActive ? 2.5 : 1.8}
+            />
+
+            {/* Label */}
             <Text style={[styles.label, isActive && styles.labelActive]}>
               {tab.label}
             </Text>
+
+            {/* Active indicator dot */}
+            <View style={[styles.dot, isActive && styles.dotActive]} />
           </TouchableOpacity>
         );
       })}
@@ -71,14 +75,12 @@ export function BottomTabs({ role, active, onSelect }: BottomTabsProps) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    // Rounded-top corners — clay "floating tray" look
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 8,
+    backgroundColor: colors.surfaceContainerLowest,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 4,
     paddingTop: 10,
-    paddingBottom: 18,
-    // Clay shadow going upward
+    paddingBottom: 20,
     ...clayShadow.bottomNav,
   },
 
@@ -86,31 +88,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    borderRadius: radii.lg,
-    minHeight: 54,
+    paddingVertical: 4,
     gap: 3,
-  },
-  itemActive: {
-    // Active tab gets peach pill background
-    backgroundColor: colors.secondaryContainer,
-    // Subtle inset clay look
-    shadowColor: '#A73A05',
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 0,
-  },
-
-  iconWrap: {
-    width: 36,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.sm,
-  },
-  iconWrapActive: {
-    // No extra background — the pill already has it
+    minHeight: 52,
   },
 
   label: {
@@ -122,5 +102,17 @@ const styles = StyleSheet.create({
   labelActive: {
     color: colors.primary,
     fontWeight: '700',
+  },
+
+  // Small indicator dot below active label
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'transparent',
+    marginTop: 1,
+  },
+  dotActive: {
+    backgroundColor: colors.primary,
   },
 });

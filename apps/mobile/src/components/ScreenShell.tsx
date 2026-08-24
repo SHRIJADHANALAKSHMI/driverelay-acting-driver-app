@@ -1,7 +1,8 @@
 import React, { ReactNode } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LogOut, Bell } from 'lucide-react-native';
 import { colors, spacing, radii, clayShadow } from '../theme';
 import { BottomTabs } from './BottomTabs';
@@ -25,31 +26,28 @@ export function ScreenShell({
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* ── Clay Header ─────────────────────────────────────────────────── */}
+      {/* ── Header — strict 3-column: [avatar] | [title] | [actions] ───── */}
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          {/* Avatar */}
-          <View style={styles.avatarWrap}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials}</Text>
-            </View>
-          </View>
-          <View>
-            <Text style={styles.brand}>
-              Drive<Text style={styles.brandAccent}>Relay</Text>
-            </Text>
-            <Text style={styles.title}>{title}</Text>
+
+        {/* Left: avatar pill */}
+        <View style={styles.avatarWrap}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initials}</Text>
           </View>
         </View>
 
+        {/* Centre: page title only */}
+        <View style={styles.headerCenter}>
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        </View>
+
+        {/* Right: icon actions */}
         <View style={styles.headerActions}>
-          {/* Notification bell */}
           <TouchableOpacity style={styles.iconPill} accessibilityLabel="Notifications">
-            <Bell size={18} color={colors.primaryContainer} strokeWidth={2.5} />
+            <Bell size={17} color={colors.primary} strokeWidth={2.5} />
           </TouchableOpacity>
-          {/* Logout */}
           <TouchableOpacity style={styles.iconPill} onPress={onLogout} accessibilityLabel="Sign out">
-            <LogOut size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
+            <LogOut size={17} color={colors.onSurfaceVariant} strokeWidth={2} />
           </TouchableOpacity>
         </View>
       </View>
@@ -82,76 +80,67 @@ const styles = StyleSheet.create({
   // ── Header ────────────────────────────────────────────────────────────────
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 0,
-    // Clay shadow
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    backgroundColor: colors.surfaceContainerLowest,
     ...clayShadow.header,
   },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
+
+  // Left column
   avatarWrap: {
-    // Raised clay effect for avatar
+    width: 40,
     borderRadius: radii.full,
     ...clayShadow.raised,
+    shadowOpacity: 0.10,
   },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: radii.full,
-    backgroundColor: colors.primaryContainer,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: colors.surfaceContainerLowest,
   },
   avatarText: {
     color: colors.onPrimary,
-    fontWeight: '700',
+    fontWeight: '800',
     fontSize: 15,
   },
-  brand: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.onSurface,
-    letterSpacing: -0.2,
-  },
-  brandAccent: {
-    color: colors.primary,
+
+  // Centre column
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
   },
   title: {
-    fontSize: 19,
+    fontSize: 17,
     fontWeight: '700',
     color: colors.onSurface,
-    marginTop: 1,
     letterSpacing: -0.3,
   },
 
-  // ── Header Actions ────────────────────────────────────────────────────────
+  // Right column
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
   iconPill: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: radii.full,
     backgroundColor: colors.surfaceContainerHigh,
     alignItems: 'center',
     justifyContent: 'center',
-    // Subtle raised clay
     shadowColor: '#A73A05',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
   },
 
   // ── Content ───────────────────────────────────────────────────────────────
@@ -160,7 +149,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   contentInner: {
-    padding: spacing.xl,
-    paddingBottom: 36,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: 40,
   },
 });

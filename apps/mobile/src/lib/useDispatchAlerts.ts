@@ -5,14 +5,11 @@ import * as Notifications from 'expo-notifications';
 import { api } from './api';
 import { getSocket } from './socket';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// ─── Expo Go guard ────────────────────────────────────────────────────────────
+// expo-notifications remote push was removed from Expo Go in SDK 53.
+// We check appOwnership at runtime so the module is safe to import in Expo Go;
+// all Notifications.* calls are skipped and no error is thrown.
+const isExpoGo = Constants.appOwnership === 'expo';
 
 const DISPATCH_CATEGORY = 'DRIVER_DISPATCH_OFFER';
 
@@ -21,7 +18,18 @@ export function useDispatchAlerts(enabled: boolean): void {
   const activeRef = useRef(true);
 
   useEffect(() => {
-    if (!enabled) return;
+    // Skip entirely when running inside Expo Go (SDK 53+: push not supported)
+    if (!enabled || isExpoGo) return;
+
+    // Register notification handler once inside the effect (not at module level)
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
 
     let mounted = true;
     const configure = async () => {
@@ -29,7 +37,11 @@ export function useDispatchAlerts(enabled: boolean): void {
       if (permission.status !== 'granted') permission = await Notifications.requestPermissionsAsync();
       if (permission.status !== 'granted') return;
       if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('driver-dispatch', { name: 'Driver job requests', importance: Notifications.AndroidImportance.MAX, sound: 'default' });
+        await Notifications.setNotificationChannelAsync('driver-dispatch', {
+          name: 'Driver job requests',
+          importance: Notifications.AndroidImportance.MAX,
+          sound: 'default',
+        });
       }
       await Notifications.setNotificationCategoryAsync(DISPATCH_CATEGORY, [
         { identifier: 'accept', buttonTitle: 'Accept', options: { opensAppToForeground: true } },
@@ -87,7 +99,7 @@ export function useDispatchAlerts(enabled: boolean): void {
       const onDispatch = () => void showNewOffers();
       socket.on('dispatch:offer', onDispatch);
       socketCleanup = () => socket.off('dispatch:offer', onDispatch);
-    }).catch(() => {});
+    }).catch(() => { });
 
     return () => {
       mounted = false;
@@ -98,7 +110,8 @@ export function useDispatchAlerts(enabled: boolean): void {
   }, [enabled]);
 
   useEffect(() => {
-    if (!enabled) return;
+    // Skip in Expo Go — notification response listener is also unsupported
+    if (!enabled || isExpoGo) return;
     const response = Notifications.addNotificationResponseReceivedListener(async ({ actionIdentifier, notification }) => {
       const dispatchId = notification.request.content.data?.dispatchId;
       if (!dispatchId || !['accept', 'reject'].includes(actionIdentifier)) return;

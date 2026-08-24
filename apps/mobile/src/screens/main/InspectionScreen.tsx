@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, SafeAreaView, Image,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { api } from '../../lib/api';
 import { colors, spacing, radii, clayShadow } from '../../theme';

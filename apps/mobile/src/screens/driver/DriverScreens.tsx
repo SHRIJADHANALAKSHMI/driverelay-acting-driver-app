@@ -6,7 +6,7 @@ import {
 import {
   Circle, MapPin, Navigation, Bell, CheckCircle2, LogOut,
   TrendingUp, Clock, Star, ChevronRight, Phone, ShieldCheck,
-  HelpCircle, X, DollarSign, Award, Camera
+  HelpCircle, X, Award, Camera
 } from 'lucide-react-native';
 import { api } from '../../lib/api';
 import { colors, spacing, radii, clayShadow } from '../../theme';
@@ -25,18 +25,23 @@ interface DriverTabProps {
   onLogout: () => void;
 }
 
-// ── Status pill ───────────────────────────────────────────────────────────────
+// ── Status pill — standardised component ─────────────────────────────────────
+// Always renders as light-orange background / primary text for trip statuses.
+// Use tone overrides only for driver account statuses.
 function StatusPill({ status }: { status: string }) {
   const tone: Record<string, { bg: string; color: string }> = {
-    VERIFIED:             { bg: colors.successLight,  color: colors.success  },
-    PENDING_VERIFICATION: { bg: colors.warningLight,  color: colors.warning  },
-    SUSPENDED:            { bg: colors.dangerLight,   color: colors.danger   },
-    REJECTED:             { bg: colors.dangerLight,   color: colors.danger   },
+    VERIFIED: { bg: colors.successLight, color: colors.success },
+    PENDING_VERIFICATION: { bg: colors.warningLight, color: colors.warning },
+    SUSPENDED: { bg: colors.dangerLight, color: colors.danger },
+    REJECTED: { bg: colors.dangerLight, color: colors.danger },
   };
-  const t = tone[status] ?? { bg: colors.surfaceContainerHigh, color: colors.onSurfaceVariant };
+  // Default: light-orange bg (accentLight) + primary text — consistent for INSPECTION_PENDING etc.
+  const t = tone[status] ?? { bg: colors.accentLight, color: colors.primary };
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }]}>
-      <Text style={[styles.pillText, { color: t.color }]}>{status.replace(/_/g, ' ')}</Text>
+      <Text style={[styles.pillText, { color: t.color }]} numberOfLines={1}>
+        {status.replace(/_/g, ' ')}
+      </Text>
     </View>
   );
 }
@@ -44,7 +49,7 @@ function StatusPill({ status }: { status: string }) {
 // ── Stat card ─────────────────────────────────────────────────────────────────
 function StatCard({ value, label, icon }: { value: string; label: string; icon: React.ReactNode }) {
   return (
-    <View style={[sharedStyles.clayCard, styles.statCard]}>
+    <View style={styles.statCard}>
       <View style={styles.statIcon}>{icon}</View>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
@@ -107,34 +112,44 @@ export function DriverHomeScreen(props: DriverTabProps) {
   return (
     <ScreenShell title="Driver Dashboard" activeTab={props.activeTab} role="DRIVER" onTabSelect={props.onTabSelect} onLogout={props.onLogout}>
 
-      {/* ── Availability Hero Card ──────────────────────────────────────── */}
+      {/* ── Availability Toggle Row ─────────────────────────────────────── */}
       <View style={[styles.availCard, isOnline ? styles.availCardOnline : styles.availCardOffline]}>
+        {/* Decorative blob */}
         <View style={[styles.availBlob, isOnline ? styles.availBlobOnline : styles.availBlobOffline]} />
 
         <View style={sharedStyles.rowBetween}>
+          {/* Status indicator + text */}
           <View style={sharedStyles.row}>
             <View style={[styles.availDot, isOnline ? styles.availDotOnline : styles.availDotOffline]}>
               <Circle
-                size={18}
+                size={16}
                 fill={isOnline ? colors.success : 'transparent'}
                 color={isOnline ? colors.success : colors.outline}
               />
             </View>
-            <View>
-              <Text style={styles.availStatus}>{isOnline ? 'ONLINE' : 'OFFLINE'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.availStatus}>
+                {isOnline ? 'ONLINE' : 'OFFLINE'}
+              </Text>
               <Text style={sharedStyles.mutedText}>
-                {isOnline ? 'Ready to accept incoming booking offers' : 'Go online to receive nearby dispatch jobs'}
+                {activeTrip
+                  ? 'You have an active trip in progress'
+                  : isOnline
+                    ? 'Ready to accept nearby dispatch jobs'
+                    : 'Toggle to start receiving job offers'}
               </Text>
             </View>
           </View>
+
+          {/* Toggle button — pill shape */}
           <TouchableOpacity
             style={[styles.toggleBtn, isOnline ? styles.toggleBtnOff : styles.toggleBtnOn]}
             onPress={toggle}
             disabled={toggling}
             activeOpacity={0.8}
           >
-            <Text style={[styles.toggleBtnText, isOnline && { color: colors.onSurface }]}>
-              {toggling ? '…' : isOnline ? 'Go offline' : 'Go online'}
+            <Text style={[styles.toggleBtnText, isOnline && styles.toggleBtnTextOff]}>
+              {toggling ? '…' : isOnline ? 'Go Offline' : 'Go Online'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -154,16 +169,29 @@ export function DriverHomeScreen(props: DriverTabProps) {
               </Text>
               <StatusPill status={activeTrip.status} />
             </View>
-            <View style={sharedStyles.routeRow}>
-              <MapPin size={14} color={colors.primary} />
-              <Text style={sharedStyles.routeText} numberOfLines={1}>{activeTrip.pickupAddress}</Text>
+
+            {/* Clean route card */}
+            <View style={styles.routeBlock}>
+              <View style={styles.routeIconCol}>
+                <MapPin size={16} color={colors.primary} />
+                <View style={styles.routeConnector} />
+                <Navigation size={16} color={colors.danger} />
+              </View>
+              <View style={styles.routeTextCol}>
+                <View>
+                  <Text style={styles.routeLabel}>PICKUP</Text>
+                  <Text style={sharedStyles.cardTitle} numberOfLines={1}>{activeTrip.pickupAddress}</Text>
+                </View>
+                <View style={{ marginTop: 8 }}>
+                  <Text style={styles.routeLabel}>DESTINATION</Text>
+                  <Text style={sharedStyles.cardTitle} numberOfLines={1}>{activeTrip.destinationAddress}</Text>
+                </View>
+              </View>
             </View>
-            <View style={sharedStyles.routeRow}>
-              <Navigation size={14} color={colors.danger} />
-              <Text style={sharedStyles.routeText} numberOfLines={1}>{activeTrip.destinationAddress}</Text>
-            </View>
-            <TouchableOpacity style={[sharedStyles.primaryBtn, { marginTop: 10 }]}>
-              <Text style={sharedStyles.primaryBtnText}>Resume Trip & Navigation →</Text>
+
+            <TouchableOpacity style={[sharedStyles.primaryBtn, { marginTop: 12 }]}
+              onPress={() => props.onTabSelect('Trip')}>
+              <Text style={sharedStyles.primaryBtnText}>Resume Trip &amp; Navigation →</Text>
             </TouchableOpacity>
           </TouchableOpacity>
         </ClaySection>
@@ -173,24 +201,24 @@ export function DriverHomeScreen(props: DriverTabProps) {
       <ClaySection title="Today's Performance">
         <View style={styles.statsGrid}>
           <StatCard
-            value={`₹${profile?.todayEarnings ?? '1,250'}`}
+            value={profile?.todayEarnings != null ? `₹${profile.todayEarnings}` : '₹0'}
             label="Earnings"
             icon={<TrendingUp size={20} color={colors.primary} />}
           />
           <StatCard
-            value={`${profile?.completedTrips ?? '14'}`}
+            value={`${profile?.completedTrips ?? 0}`}
             label="Trips Done"
             icon={<CheckCircle2 size={20} color={colors.success} />}
           />
           <StatCard
-            value={profile?.rating ? Number(profile.rating).toFixed(1) : '4.9'}
+            value={profile?.rating ? Number(profile.rating).toFixed(1) : '—'}
             label="Rating"
             icon={<Star size={20} color={colors.warning} />}
           />
         </View>
       </ClaySection>
 
-      {/* ── Quick Actions ────────────────────────────────────────────────── */}
+      {/* ── Quick Actions 2×2 grid ───────────────────────────────────────── */}
       <ClaySection title="Driver Actions">
         <View style={styles.quickGrid}>
           <TouchableOpacity
@@ -212,7 +240,29 @@ export function DriverHomeScreen(props: DriverTabProps) {
               <Clock size={22} color={colors.primary} />
             </View>
             <Text style={styles.quickLabel}>Trip History</Text>
-            <Text style={styles.quickSub}>Earnings & logs</Text>
+            <Text style={styles.quickSub}>Earnings &amp; logs</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickCard}
+            onPress={() => props.onTabSelect('Trip')}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: colors.accentLight }]}>
+              <Navigation size={22} color={colors.primary} />
+            </View>
+            <Text style={styles.quickLabel}>Active Trip</Text>
+            <Text style={styles.quickSub}>Navigation &amp; status</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickCard}
+            onPress={() => props.onTabSelect('Profile')}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: colors.tertiaryFixed }]}>
+              <ShieldCheck size={22} color={colors.tertiary} />
+            </View>
+            <Text style={styles.quickLabel}>Driver Profile</Text>
+            <Text style={styles.quickSub}>Ratings &amp; support</Text>
           </TouchableOpacity>
         </View>
       </ClaySection>
@@ -405,13 +455,23 @@ export function DriverTripScreen(props: DriverTabProps) {
               <StatusPill status={status} />
             </View>
 
-            <View style={sharedStyles.routeRow}>
-              <MapPin size={14} color={colors.primary} />
-              <Text style={sharedStyles.routeText} numberOfLines={1}>{activeTrip.pickupAddress}</Text>
-            </View>
-            <View style={sharedStyles.routeRow}>
-              <Navigation size={14} color={colors.danger} />
-              <Text style={sharedStyles.routeText} numberOfLines={1}>{activeTrip.destinationAddress}</Text>
+            {/* Clean route card with centred connector */}
+            <View style={styles.routeBlock}>
+              <View style={styles.routeIconCol}>
+                <MapPin size={16} color={colors.primary} />
+                <View style={styles.routeConnector} />
+                <Navigation size={16} color={colors.danger} />
+              </View>
+              <View style={styles.routeTextCol}>
+                <View>
+                  <Text style={styles.routeLabel}>PICKUP</Text>
+                  <Text style={sharedStyles.cardTitle} numberOfLines={1}>{activeTrip.pickupAddress}</Text>
+                </View>
+                <View style={{ marginTop: 8 }}>
+                  <Text style={styles.routeLabel}>DESTINATION</Text>
+                  <Text style={sharedStyles.cardTitle} numberOfLines={1}>{activeTrip.destinationAddress}</Text>
+                </View>
+              </View>
             </View>
 
             {activeTrip.estimatedPrice && (
@@ -500,7 +560,7 @@ export function DriverHistoryScreen(props: DriverTabProps) {
       setHistory(r.data.data || []);
     }).catch(() => {
       // Fallback
-      api.get('/bookings').then((r) => setHistory(r.data.data || [])).catch(() => {});
+      api.get('/bookings').then((r) => setHistory(r.data.data || [])).catch(() => { });
     }).finally(() => setLoading(false));
   }, []);
 
@@ -547,7 +607,7 @@ export function DriverProfileScreen(props: DriverTabProps) {
   const [ticketMsg, setTicketMsg] = useState('');
 
   useEffect(() => {
-    api.get('/drivers/me').then((r) => setProfile(r.data.data)).catch(() => {});
+    api.get('/drivers/me').then((r) => setProfile(r.data.data)).catch(() => { });
   }, []);
 
   const submitTicket = async () => {
@@ -660,42 +720,117 @@ export function DriverProfileScreen(props: DriverTabProps) {
 
 const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, alignSelf: 'flex-start' },
-  pillText: { fontSize: 10, fontWeight: '700' },
-  statCard: { flex: 1, alignItems: 'center', padding: 14 },
-  statIcon: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  statValue: { fontSize: 16, fontWeight: '800', color: colors.onSurface },
-  statLabel: { fontSize: 10, color: colors.onSurfaceVariant, fontWeight: '600', marginTop: 2 },
+
+  // ── Status pill ─────────────────────────────────────────────────────────────
+  pill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    alignSelf: 'flex-start',
+    maxWidth: 160,
+  },
+  pillText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.2 },
+
+  // ── Stat card ───────────────────────────────────────────────────────────────
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: radii.md,
+    padding: 14,
+    ...clayShadow.raised,
+    shadowOpacity: 0.08,
+  },
+  statIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  statValue: { fontSize: 17, fontWeight: '800', color: colors.onSurface },
+  statLabel: { fontSize: 10, color: colors.onSurfaceVariant, fontWeight: '600', marginTop: 2, textAlign: 'center' },
   statsGrid: { flexDirection: 'row', gap: 10 },
-  availCard: { backgroundColor: colors.surfaceContainerLowest, borderRadius: radii.xxl, padding: 18, marginBottom: 20, overflow: 'hidden', ...clayShadow.raisedLg },
-  availCardOnline: { borderLeftWidth: 4, borderLeftColor: colors.success },
-  availCardOffline: { borderLeftWidth: 4, borderLeftColor: colors.outline },
-  availBlob: { position: 'absolute', top: -30, right: -30, width: 100, height: 100, borderRadius: 50, opacity: 0.4 },
+
+  // ── Availability card ───────────────────────────────────────────────────────
+  availCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: radii.xl,
+    padding: 16,
+    marginBottom: 24,
+    overflow: 'hidden',
+    ...clayShadow.raised,
+  },
+  availCardOnline: { borderLeftWidth: 3, borderLeftColor: colors.success },
+  availCardOffline: { borderLeftWidth: 3, borderLeftColor: colors.outlineVariant },
+  availBlob: { position: 'absolute', top: -24, right: -24, width: 80, height: 80, borderRadius: 40, opacity: 0.35 },
   availBlobOnline: { backgroundColor: colors.successLight },
   availBlobOffline: { backgroundColor: colors.surfaceContainerHigh },
-  availDot: { width: 34, height: 34, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
+  availDot: { width: 32, height: 32, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   availDotOnline: { backgroundColor: colors.successLight },
   availDotOffline: { backgroundColor: colors.surfaceContainerHigh },
-  availStatus: { fontSize: 15, fontWeight: '800', color: colors.onSurface },
-  toggleBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
+  availStatus: { fontSize: 14, fontWeight: '800', color: colors.onSurface, letterSpacing: 0.5 },
+
+  // Toggle button — pill
+  toggleBtn: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.full },
   toggleBtnOn: { backgroundColor: colors.primary },
-  toggleBtnOff: { backgroundColor: colors.surfaceContainerHigh },
+  toggleBtnOff: { backgroundColor: colors.surfaceContainerHigh, borderWidth: 1, borderColor: colors.outlineVariant },
   toggleBtnText: { fontSize: 12, fontWeight: '700', color: colors.onPrimary },
-  activeTripBanner: { borderLeftWidth: 4, borderLeftColor: colors.primary },
-  quickGrid: { flexDirection: 'row', gap: 12 },
-  quickCard: { flex: 1, backgroundColor: colors.surfaceContainerLowest, borderRadius: radii.xl, padding: 16, alignItems: 'center', ...clayShadow.raised },
+  toggleBtnTextOff: { color: colors.onSurface },
+
+  // ── Active trip banner ──────────────────────────────────────────────────────
+  activeTripBanner: { borderLeftWidth: 3, borderLeftColor: colors.primary },
+
+  // ── Clean route card ────────────────────────────────────────────────────────
+  routeBlock: { flexDirection: 'row', marginTop: 14, gap: 10 },
+  routeIconCol: { alignItems: 'center', paddingTop: 2, width: 20 },
+  routeConnector: { flex: 1, width: 2, backgroundColor: colors.outlineVariant, marginVertical: 4, borderRadius: 1 },
+  routeTextCol: { flex: 1, justifyContent: 'space-between' },
+  routeLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.onSurfaceVariant,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+
+  // ── Quick action cards 2×2 ──────────────────────────────────────────────────
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  quickCard: {
+    // Each card takes ~half width minus half the gap
+    width: '47%',
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: radii.lg,
+    padding: 16,
+    alignItems: 'center',
+    ...clayShadow.raised,
+    shadowOpacity: 0.08,
+  },
   quickIcon: { width: 44, height: 44, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  quickLabel: { fontSize: 13, fontWeight: '700', color: colors.onSurface },
-  quickSub: { fontSize: 11, color: colors.onSurfaceVariant, marginTop: 2 },
-  earningBadge: { backgroundColor: colors.secondaryContainer, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full },
+  quickLabel: { fontSize: 13, fontWeight: '700', color: colors.onSurface, textAlign: 'center' },
+  quickSub: { fontSize: 11, color: colors.onSurfaceVariant, marginTop: 2, textAlign: 'center' },
+
+  // ── Earnings ────────────────────────────────────────────────────────────────
+  earningBadge: { backgroundColor: colors.accentLight, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full },
   earningBadgeText: { fontSize: 13, fontWeight: '800', color: colors.primary },
-  earningBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh },
-  earningValue: { fontSize: 16, fontWeight: '800', color: colors.primary },
-  completedBanner: { alignItems: 'center', padding: 16, backgroundColor: colors.surfaceContainerHigh, borderRadius: radii.lg, marginTop: 14 },
+  earningBox: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    marginTop: 12, paddingTop: 12,
+    borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh,
+  },
+  earningValue: { fontSize: 17, fontWeight: '800', color: colors.primary },
+
+  // ── Completion banner ───────────────────────────────────────────────────────
+  completedBanner: { alignItems: 'center', padding: 16, backgroundColor: colors.successLight, borderRadius: radii.lg, marginTop: 14 },
   completedTitle: { fontSize: 15, fontWeight: '800', color: colors.onSurface, marginTop: 6 },
+
+  // ── Profile ─────────────────────────────────────────────────────────────────
   avatarLarge: { width: 48, height: 48, borderRadius: radii.full, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   avatarLargeText: { color: colors.onPrimary, fontSize: 20, fontWeight: '800' },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   menuItemIcon: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: colors.surfaceContainerLowest, borderRadius: radii.xl, padding: 20, ...clayShadow.raisedLg },

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import * as Location from 'expo-location';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, SafeAreaView, ScrollView,
+  View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../../lib/api';
 import { getSocket, disconnectSocket } from '../../lib/socket';
 import { MapPin, Navigation, Camera as CameraIcon, Play, Square, CheckCircle, Phone, ShieldCheck, ChevronLeft } from 'lucide-react-native';
@@ -70,7 +71,7 @@ export function ActiveTripScreen() {
       s.on('trip_updated', () => {
         fetchActiveTrip();
       });
-    }).catch(() => {});
+    }).catch(() => { });
 
     return () => {
       if (socketInstance) {
@@ -176,14 +177,14 @@ export function ActiveTripScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <ChevronLeft size={22} color={colors.onSurface} />
         </TouchableOpacity>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.headerTitle}>
+        <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
+          <Text style={styles.headerTitle} numberOfLines={1}>
             {activeTrip.tripType === 'VEHICLE_DELIVERY' ? 'Vehicle Delivery' : 'Personal Driver'}
           </Text>
           <Text style={styles.headerSub}>ID: {activeTrip.id.substring(0, 8)}</Text>
         </View>
         <View style={styles.statusPill}>
-          <Text style={styles.statusPillText}>{activeTrip.status.replace(/_/g, ' ')}</Text>
+          <Text style={styles.statusPillText} numberOfLines={1}>{activeTrip.status.replace(/_/g, ' ')}</Text>
         </View>
       </View>
 
@@ -212,7 +213,7 @@ export function ActiveTripScreen() {
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={sharedStyles.cardTitle}>{activeTrip.driverName}</Text>
+                <Text style={[sharedStyles.cardTitle, { textTransform: 'capitalize' }]}>{activeTrip.driverName}</Text>
                 <Text style={sharedStyles.mutedText}>
                   ⭐ {activeTrip.driverRating ? Number(activeTrip.driverRating).toFixed(1) : '5.0'} · Verified Driver
                 </Text>
@@ -278,20 +279,34 @@ export function ActiveTripScreen() {
             <ShieldCheck size={24} color={inspection?.isComplete ? colors.success : colors.primary} />
           </View>
 
-          <TouchableOpacity
-            style={[sharedStyles.primaryBtn, { marginTop: 12 }]}
-            onPress={() => navigation.navigate('Inspection', {
-              bookingId: activeTrip.id,
-              stage: 'CUSTOMER_BEFORE_HANDOVER',
-              vehicleType: activeTrip.vehicleType || 'CAR',
-            })}
-            activeOpacity={0.85}
-          >
-            <CameraIcon size={16} color={colors.onPrimary} />
-            <Text style={sharedStyles.primaryBtnText}>
-              {inspection?.isComplete ? 'Review Inspection Photos' : 'Open Camera Inspection'}
-            </Text>
-          </TouchableOpacity>
+          {/* Photo progress */}
+          {!inspection?.isComplete && (
+            <View style={styles.inspProgressRow}>
+              <CameraIcon size={13} color={colors.onSurfaceVariant} />
+              <Text style={styles.inspProgressText}>
+                {inspection?.photos?.length ?? 0} / 13 photos captured
+              </Text>
+            </View>
+          )}
+
+          {inspection?.isComplete ? (
+            <View style={styles.inspDoneRow}>
+              <Text style={styles.inspDoneText}>✅ Inspection complete — vehicle condition recorded</Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[sharedStyles.primaryBtn, { marginTop: 12 }]}
+              onPress={() => navigation.navigate('Inspection', {
+                bookingId: activeTrip.id,
+                stage: 'CUSTOMER_BEFORE_HANDOVER',
+                vehicleType: activeTrip.vehicleType || 'CAR',
+              })}
+              activeOpacity={0.85}
+            >
+              <CameraIcon size={16} color={colors.onPrimary} />
+              <Text style={sharedStyles.primaryBtnText}>Open Camera Inspection</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {user?.roles.includes('DRIVER') && (
@@ -319,6 +334,8 @@ export function ActiveTripScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+
+  // ── Header ───────────────────────────────────────────────────────────────
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: spacing.xl, paddingVertical: spacing.md,
@@ -330,57 +347,70 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerHigh,
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { fontSize: 16, fontWeight: '800', color: colors.onSurface },
+  headerTitle: { fontSize: 16, fontWeight: '700', color: colors.onSurface },
   headerSub: { fontSize: 11, color: colors.onSurfaceVariant, fontWeight: '600' },
+
+  // Status pill — constrained, never bleeds into system status bar
   statusPill: {
-    backgroundColor: colors.primaryContainer,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full,
+    backgroundColor: colors.accentLight,
+    paddingHorizontal: 10, paddingVertical: 4,
+    borderRadius: radii.full,
+    maxWidth: 130,
   },
   statusPillText: {
-    fontSize: 10, fontWeight: '700', color: colors.onPrimary, textTransform: 'uppercase',
+    fontSize: 9, fontWeight: '700', color: colors.primary,
+    textTransform: 'uppercase', letterSpacing: 0.3,
   },
+
   scroll: { flex: 1 },
   content: { padding: spacing.xl },
+
+  // ── Driver card ─────────────────────────────────────────────────────────
   driverAvatar: {
-    width: 44, height: 44, borderRadius: radii.full,
+    width: 40, height: 40, borderRadius: radii.full,
     backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    marginRight: 10,
   },
-  driverAvatarText: { color: colors.onPrimary, fontSize: 18, fontWeight: '800' },
+  driverAvatarText: { color: colors.onPrimary, fontSize: 16, fontWeight: '800' },
   callBtn: {
     width: 38, height: 38, borderRadius: radii.full,
-    backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.warning, alignItems: 'center', justifyContent: 'center',
   },
+
+  // ── Location labels ─────────────────────────────────────────────────────
   locationLabel: {
-    fontSize: 11, fontWeight: '700', color: colors.onSurfaceVariant, textTransform: 'uppercase',
+    fontSize: 10, fontWeight: '700', color: colors.onSurfaceVariant,
+    textTransform: 'uppercase', letterSpacing: 0.5,
   },
   routeDivider: {
-    height: 1, backgroundColor: colors.surfaceContainerHigh, marginVertical: 10, marginLeft: 24,
+    height: 1, backgroundColor: colors.surfaceContainerHigh,
+    marginVertical: 10, marginLeft: 24,
   },
   priceRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.surfaceContainerHigh,
+    marginTop: 12, paddingTop: 10, borderTopWidth: 1,
+    borderTopColor: colors.surfaceContainerHigh,
   },
-  priceText: {
-    fontSize: 17, fontWeight: '800', color: colors.primary,
+  priceText: { fontSize: 17, fontWeight: '800', color: colors.primary },
+
+  // ── Inspection card ─────────────────────────────────────────────────────
+  inspProgressRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    marginTop: 8, padding: 8,
+    backgroundColor: colors.surfaceContainerHigh, borderRadius: radii.sm,
   },
-  simBtn: {
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.full,
-    backgroundColor: colors.surfaceContainerHigh,
+  inspProgressText: { fontSize: 11, color: colors.onSurfaceVariant, fontWeight: '600' },
+  inspDoneRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    marginTop: 10, padding: 10,
+    backgroundColor: colors.successLight, borderRadius: radii.sm,
   },
-  simBtnActive: {
-    backgroundColor: colors.primary,
-  },
-  simBtnText: {
-    fontSize: 11, fontWeight: '700', color: colors.onSurface,
-  },
-  simBtnTextActive: {
-    color: colors.onPrimary,
-  },
+  inspDoneText: { fontSize: 11, color: colors.success, fontWeight: '700', flex: 1 },
+
   cancelBtn: {
     paddingVertical: 14, alignItems: 'center',
     borderRadius: radii.full, backgroundColor: colors.surfaceContainerHigh,
+    marginBottom: 8,
   },
-  cancelBtnText: {
-    color: colors.danger, fontWeight: '700', fontSize: 14,
-  },
+  cancelBtnText: { color: colors.danger, fontWeight: '700', fontSize: 14 },
 });
