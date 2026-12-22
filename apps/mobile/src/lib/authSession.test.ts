@@ -1,13 +1,16 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, expect, it } from 'vitest';
 import { notifyUnauthorized, registerUnauthorizedHandler } from './authSession';
 
-test('notifies the auth context when an API request is unauthorized', () => {
-  let calls = 0;
-  const unregister = registerUnauthorizedHandler(() => { calls += 1; });
+describe('auth session', () => {
+  it('notifies the auth context when an API request is unauthorized', () => {
+    let calls = 0;
+    const unregister = registerUnauthorizedHandler(() => {
+      calls += 1;
+    });
 
-  notifyUnauthorized();
-  unregister();
+    notifyUnauthorized();
+    unregister();
 
-  assert.equal(calls, 1);
+    expect(calls).toBe(1);
+  });
 });

@@ -5,8 +5,20 @@ import { config } from './config/env.js';
 
 let socketServer: Server | null = null;
 
+/**
+ * Push a notification to a connected user. Dispatch offers keep the
+ * `dispatch:offer` event name consumed by the mobile alert hook; every other
+ * notification type arrives as `notification:new` so clients can distinguish
+ * dispatch alerts from informational updates.
+ */
 export function emitUserNotification(userId: string, payload: Record<string, unknown>) {
-  socketServer?.to(`user_${userId}`).emit('dispatch:offer', payload);
+  const event = payload.type === 'DISPATCH_OFFER' ? 'dispatch:offer' : 'notification:new';
+  socketServer?.to(`user_${userId}`).emit(event, payload);
+}
+
+/** Broadcast a booking state change to everyone tracking that trip. */
+export function emitTripUpdate(bookingId: string, payload: Record<string, unknown>) {
+  socketServer?.to(`trip_${bookingId}`).emit('trip_updated', payload);
 }
 
 interface AuthenticatedSocket extends Socket {
@@ -34,8 +46,10 @@ export function initSocket(server: http.Server) {
     try {
       const decoded = jwt.verify(token, config.auth.jwtSecret) as any;
       socket.user = {
-        id: decoded.userId,
-        roles: decoded.roles,
+        // Access tokens sign the user id as `id`; accept `userId` as a fallback
+        // so per-user notification rooms always resolve.
+        id: decoded.id ?? decoded.userId,
+        roles: decoded.roles ?? [],
       };
       next();
     } catch (err) {

@@ -7,24 +7,24 @@ Scope: `D:\DriveRelay` (primary), ResQNow frontend + backend (reference)
 
 ## 1. DriveRelay placeholder pages
 
-The following web pages render only a title and *"This page is currently under construction."*
+The following web pages render only a title and _"This page is currently under construction."_
 They must be replaced with real implementations:
 
-| Page | Route | Current state |
-|---|---|---|
-| `CustomerBookPage` | `/dashboard/book` | 8-line placeholder |
-| `CustomerVehiclesPage` | `/dashboard/vehicles` | 8-line placeholder |
-| `CustomerTripPage` | `/dashboard/trip` | 8-line placeholder |
-| `CustomerBookingsPage` | `/dashboard/bookings` | 8-line placeholder |
-| `CustomerReportsPage` | `/dashboard/reports` | 8-line placeholder |
-| `CustomerProfilePage` | `/dashboard/profile` | 8-line placeholder |
-| `CustomerSupportPage` | `/dashboard/support` | 8-line placeholder |
+| Page                     | Route                  | Current state      |
+| ------------------------ | ---------------------- | ------------------ |
+| `CustomerBookPage`       | `/dashboard/book`      | 8-line placeholder |
+| `CustomerVehiclesPage`   | `/dashboard/vehicles`  | 8-line placeholder |
+| `CustomerTripPage`       | `/dashboard/trip`      | 8-line placeholder |
+| `CustomerBookingsPage`   | `/dashboard/bookings`  | 8-line placeholder |
+| `CustomerReportsPage`    | `/dashboard/reports`   | 8-line placeholder |
+| `CustomerProfilePage`    | `/dashboard/profile`   | 8-line placeholder |
+| `CustomerSupportPage`    | `/dashboard/support`   | 8-line placeholder |
 | `DriverAvailabilityPage` | `/driver/availability` | 8-line placeholder |
-| `DriverRequestsPage` | `/driver/requests` | 8-line placeholder |
-| `DriverTripPage` | `/driver/trip` | 8-line placeholder |
+| `DriverRequestsPage`     | `/driver/requests`     | 8-line placeholder |
+| `DriverTripPage`         | `/driver/trip`         | 8-line placeholder |
 | `DriverVerificationPage` | `/driver/verification` | 8-line placeholder |
-| `DriverPerformancePage` | `/driver/performance` | 8-line placeholder |
-| `DriverSupportPage` | `/driver/support` | 8-line placeholder |
+| `DriverPerformancePage`  | `/driver/performance`  | 8-line placeholder |
+| `DriverSupportPage`      | `/driver/support`      | 8-line placeholder |
 
 Working pages that need improvement: `CustomerHomePage`, `DriverHomePage` (local-only
 availability toggle, mocked upload), `AdminOverviewPage` (hardcoded zero stats), `HowItWorksPage`.
@@ -51,6 +51,7 @@ directly into the monorepo as a normal directory (`040000 tree`). A fresh git cl
 the full, complete mobile source code.
 
 The mobile application now includes complete navigation stacks for both customer and driver personas:
+
 - **Customer Stack**: Home, 4-step Vehicle Management wizard, 3-step Booking creation, Trips & Live Tracking with interactive Map, AI Vehicle Inspection, Profile, 24/7 Support Desk, and Notifications.
 - **Driver Stack**: Home with Availability toggle & performance stats, Dispatch Requests (Accept/Decline), Active Trip state stepper with Map & GPS tracking, Inspection flow, Completed History & Earnings, Verification, and Emergency Helpline.
 - **Shared Infrastructure**: SecureStore token persistence with automatic token headers, dynamic host IP resolution (`Constants.expoConfig?.hostUri`) for physical devices on Wi-Fi, and real-time Socket.io location streaming.
@@ -59,18 +60,18 @@ The mobile application now includes complete navigation stacks for both customer
 
 Reference: `D:\ResQNow all files\resqnow production code\resqnowfrontend`
 
-| ResQNow component | DriveRelay adaptation | Notes |
-|---|---|---|
-| `AppLayout.tsx` | `DashboardLayout` + mobile shell | Mobile app shell concept: sticky header, bottom nav, `pb` for nav clearance |
-| `MobileAppHeader.tsx` | `MobileHeader` | Back button on nested flows, logo, contextual actions. **Drop SOS button** |
-| `MobileBottomNav.tsx` | `BottomNav` | Floating pill nav; use DriveRelay route sets (customer: Home/Vehicles/Book/Trips/Profile; driver: Home/Requests/Trip/History/Profile) |
-| `FindingTechnician.tsx` | `FindingDriver` | "Finding driver" radar animation; replace roadside language with dispatch language |
-| `Map.tsx` (react-leaflet) | `TripMap` | react-leaflet + OSM tiles; markers for pickup/destination/driver; route polyline |
-| `ServiceRequest.tsx` + `service-request/*` | `BookingFlow` | Step-based guided flow pattern (progress stepper, step transitions) |
-| `technician/TechnicianHeader.tsx` | `DriverHeader` | Driver portal header pattern |
-| `technician/TechnicianBottomNav.tsx` | `DriverBottomNav` | Driver portal bottom nav |
-| `technician/TechnicianLayout.tsx` | Driver shell | |
-| `technician/dashboard/*` | `DriverDashboard` | Earnings/rating/stats layout |
+| ResQNow component                          | DriveRelay adaptation            | Notes                                                                                                                                 |
+| ------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppLayout.tsx`                            | `DashboardLayout` + mobile shell | Mobile app shell concept: sticky header, bottom nav, `pb` for nav clearance                                                           |
+| `MobileAppHeader.tsx`                      | `MobileHeader`                   | Back button on nested flows, logo, contextual actions. **Drop SOS button**                                                            |
+| `MobileBottomNav.tsx`                      | `BottomNav`                      | Floating pill nav; use DriveRelay route sets (customer: Home/Vehicles/Book/Trips/Profile; driver: Home/Requests/Trip/History/Profile) |
+| `FindingTechnician.tsx`                    | `FindingDriver`                  | "Finding driver" radar animation; replace roadside language with dispatch language                                                    |
+| `Map.tsx` (react-leaflet)                  | `TripMap`                        | react-leaflet + OSM tiles; markers for pickup/destination/driver; route polyline                                                      |
+| `ServiceRequest.tsx` + `service-request/*` | `BookingFlow`                    | Step-based guided flow pattern (progress stepper, step transitions)                                                                   |
+| `technician/TechnicianHeader.tsx`          | `DriverHeader`                   | Driver portal header pattern                                                                                                          |
+| `technician/TechnicianBottomNav.tsx`       | `DriverBottomNav`                | Driver portal bottom nav                                                                                                              |
+| `technician/TechnicianLayout.tsx`          | Driver shell                     |                                                                                                                                       |
+| `technician/dashboard/*`                   | `DriverDashboard`                | Earnings/rating/stats layout                                                                                                          |
 
 The DriveRelay web app already has a solid design-token CSS foundation
 (`apps/web/src/styles/index.css`) matching the required color system (white dominant,
@@ -80,31 +81,31 @@ The DriveRelay web app already has a solid design-token CSS foundation
 
 Reference: `D:\ResQNow all files\resqnow production code\resqnowbackend`
 
-| Module | Pattern to extract | Adaptation |
-|---|---|---|
-| `middleware/auth.js` | token verification + role guards | Already re-implemented in `services/api/src/auth/auth.middleware.ts` |
-| `controllers/notificationController.js` | notification creation/list/read patterns | New `notifications` module for DriveRelay |
-| `controllers/analyticsController.js` | aggregation queries | New admin analytics endpoints |
-| `controllers/adminController.js` | admin list/verify flows | Driver verification approve/reject |
-| `repositories/marketplaceRepository.js` | driver ranking queries | Dispatch candidate scoring |
+| Module                                  | Pattern to extract                       | Adaptation                                                           |
+| --------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| `middleware/auth.js`                    | token verification + role guards         | Already re-implemented in `services/api/src/auth/auth.middleware.ts` |
+| `controllers/notificationController.js` | notification creation/list/read patterns | New `notifications` module for DriveRelay                            |
+| `controllers/analyticsController.js`    | aggregation queries                      | New admin analytics endpoints                                        |
+| `controllers/adminController.js`        | admin list/verify flows                  | Driver verification approve/reject                                   |
+| `repositories/marketplaceRepository.js` | driver ranking queries                   | Dispatch candidate scoring                                           |
 
 Do **not** copy: roadside-assistance business rules, technician domain, ResQNow pricing,
 ResQNow branding.
 
 ## 6. Domain translation required
 
-| ResQNow term | DriveRelay term |
-|---|---|
-| Technician | Driver |
-| Service Request | Driver Booking / Booking |
-| Service Category | Trip Type |
-| Technician Assignment | Intelligent Dispatch |
-| Job Completion | Trip Completion |
-| Technician Location | Driver Location |
-| Service Report | Vehicle & Trip Report |
-| Roadside / Emergency / SOS | — (remove entirely) |
-| My Garage | My Vehicles |
-| Marketplace | Dispatch queue |
+| ResQNow term               | DriveRelay term          |
+| -------------------------- | ------------------------ |
+| Technician                 | Driver                   |
+| Service Request            | Driver Booking / Booking |
+| Service Category           | Trip Type                |
+| Technician Assignment      | Intelligent Dispatch     |
+| Job Completion             | Trip Completion          |
+| Technician Location        | Driver Location          |
+| Service Report             | Vehicle & Trip Report    |
+| Roadside / Emergency / SOS | — (remove entirely)      |
+| My Garage                  | My Vehicles              |
+| Marketplace                | Dispatch queue           |
 
 ## 7. Dependency conflicts
 
@@ -127,8 +128,10 @@ ResQNow branding.
   vehicle_condition_findings, reports, notifications, support_tickets, audit_logs.
 - `drizzle/meta` exists → use `pnpm --filter @driverelay/api db:generate` /
   `db:migrate` for all future changes. **Never** hand-create tables.
-- `booking.service.ts` currently hardcodes `plannedDistanceKm = 15.5` and price — must be
-  computed (haversine fallback, Google Maps when key present).
+- `booking.service.ts` previously hardcoded `plannedDistanceKm = 15.5` and price —
+  resolved: distance is computed from coordinates (haversine fallback) and priced
+  from platform settings; verified live in the Milestone 2 runtime record
+  (`docs/architecture/runtime-verification.md`).
 - No object-storage layer exists; vehicle/inspection photos need metadata in TiDB +
   private object storage with signed URLs (documented in Phase 10 env template).
 
@@ -167,7 +170,12 @@ ResQNow branding.
 
 ## Known constraints
 
-- No TiDB credentials / no live database in this environment → backend code is written and
-  typechecked; runtime DB verification requires `.env` (see `docs/env.example` Phase 10).
+- ~~No TiDB credentials / no live database~~ Resolved for runtime verification:
+  see `docs/architecture/runtime-verification.md` (schema applied over the
+  serverless driver, seeds run, full dispatch flow smoke-tested live). Note
+  that `drizzle-kit migrate` (raw TCP 4000) cannot reach a serverless cluster;
+  use `pnpm --filter @driverelay/api db:migrate:serverless`.
 - No Android SDK/iOS toolchain → mobile verified by TypeScript + Expo config validity.
-- No `GEMINI_API_KEY` → AI service verified structurally; runtime calls require the key.
+- No `GEMINI_API_KEY` (`services/ai/.env`) → AI provider endpoints (odometer OCR,
+  photo comparison) remain unverified at runtime; quality/condition/report endpoints
+  are verified live.

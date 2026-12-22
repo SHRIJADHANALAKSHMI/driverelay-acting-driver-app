@@ -1,24 +1,25 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, expect, it } from 'vitest';
 import { getDriverBookingAction } from './bookingActions';
 
-test('driver arrival starts the inspection-pending step', () => {
-  assert.deepEqual(getDriverBookingAction('DRIVER_ARRIVED'), {
-    target: 'INSPECTION_PENDING',
-    label: 'Start Vehicle Inspection',
+describe('driver booking actions', () => {
+  it('driver arrival starts the inspection-pending step', () => {
+    expect(getDriverBookingAction('DRIVER_ARRIVED')).toEqual({
+      target: 'INSPECTION_PENDING',
+      label: 'Start Vehicle Inspection',
+    });
   });
-});
 
-test('inspection completion moves to handover pending', () => {
-  assert.deepEqual(getDriverBookingAction('INSPECTION_COMPLETED'), {
-    target: 'HANDOVER_PENDING',
-    label: 'Confirm Inspection Complete',
+  it('inspection completion moves to handover pending', () => {
+    expect(getDriverBookingAction('INSPECTION_COMPLETED')).toEqual({
+      target: 'HANDOVER_PENDING',
+      label: 'Confirm Inspection Complete',
+    });
   });
-});
 
-test('handover pending allows the handover transition', () => {
-  assert.deepEqual(getDriverBookingAction('HANDOVER_PENDING'), {
-    target: 'VEHICLE_HANDED_OVER',
-    label: 'Confirm Handover Complete',
+  it('handover pending allows the handover transition', () => {
+    expect(getDriverBookingAction('HANDOVER_PENDING')).toEqual({
+      target: 'VEHICLE_HANDED_OVER',
+      label: 'Confirm Handover Complete',
+    });
   });
 });

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "dependencies": {
-    "@driverelay/shared": "workspace:*",
+    "@driverelay/shared": "file:../../packages/shared",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@react-navigation/native": "^7.3.16",
     "@react-navigation/native-stack": "^7.18.8",
@@ -28,13 +28,16 @@
   "devDependencies": {
     "@types/react": "~19.1.17",
     "cross-env": "^10.1.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^2.1.9"
   },
   "scripts": {
     "start": "cross-env EXPO_NO_CORS=1 expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "private": true
 }

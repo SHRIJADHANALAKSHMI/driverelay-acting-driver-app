@@ -98,7 +98,7 @@ export function HomePage() {
                   <svg viewBox="0 0 400 260" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
                     <path
                       d="M 60 210 C 150 190, 200 120, 340 60"
-                      stroke="#0f6f6f"
+                      stroke="#FF6F3C"
                       strokeWidth="4"
                       strokeDasharray="2 10"
                       strokeLinecap="round"
@@ -108,16 +108,16 @@ export function HomePage() {
                   </svg>
                   {/* Pickup pin */}
                   <div style={{ position: 'absolute', left: 40, bottom: 36, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#0f6f6f', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#FF6F3C', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
                     <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Coimbatore</span>
                   </div>
                   {/* Destination pin */}
                   <div style={{ position: 'absolute', right: 36, top: 28, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#c0622e', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
+                    <div style={{ width: 22, height: 22, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', backgroundColor: '#7B61FF', border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }} />
                     <span className="text-xs" style={{ fontWeight: 'var(--font-semibold)', marginTop: 6 }}>Chennai</span>
                   </div>
                   {/* Driver marker */}
-                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #0f6f6f', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
+                  <div style={{ position: 'absolute', left: '52%', top: '52%', width: 36, height: 36, borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #FF6F3C', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
                     🚙
                   </div>
                 </div>
@@ -135,7 +135,7 @@ export function HomePage() {
                     <span className="text-xs text-muted">ETA 12 min</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#0f6f6f', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#FF6F3C', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>A</div>
                     <div style={{ flex: 1 }}>
                       <p className="text-sm" style={{ margin: 0, fontWeight: 'var(--font-semibold)', color: 'var(--color-text-primary)' }}>Arun Kumar</p>
                       <p className="text-xs text-muted" style={{ margin: 0 }}>Verified driver · ⭐ 4.9</p>
@@ -180,7 +180,7 @@ export function HomePage() {
                 .dr-hero-copy { text-align: center; }
                 .dr-hero-ctas { justify-content: center; }
                 /* Route line color updated to teal */
-                .dr-route-line { stroke: #0f6f6f; }
+                .dr-route-line { stroke: #FF6F3C; }
                 .dr-pillars {
                   display: grid;
                   grid-template-columns: 1fr;

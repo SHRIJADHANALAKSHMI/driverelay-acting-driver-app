@@ -13,6 +13,7 @@
     "clean": "rimraf dist",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:serverless": "tsx scripts/migrate-serverless.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "seed:admin": "tsx src/db/seed_admin.ts",

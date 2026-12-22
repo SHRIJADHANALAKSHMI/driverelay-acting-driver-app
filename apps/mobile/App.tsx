@@ -68,8 +68,8 @@ function RootNavigator() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFF8F4' }}>
-        <ActivityIndicator size="large" color="#A73A05" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F7F9F7' }}>
+        <ActivityIndicator size="large" color="#FF6F3C" />
       </View>
     );
   }
@@ -105,8 +105,8 @@ export default function App() {
 
   if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFF8F4' }}>
-        <ActivityIndicator size="large" color="#A73A05" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F7F9F7' }}>
+        <ActivityIndicator size="large" color="#FF6F3C" />
       </View>
     );
   }
