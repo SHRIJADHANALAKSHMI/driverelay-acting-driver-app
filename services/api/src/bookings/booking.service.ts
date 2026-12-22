@@ -8,6 +8,7 @@ import { DispatchService } from '../dispatch/dispatch.service.js';
 import { NotFoundError, ConflictError, BadRequestError } from '../common/errors.js';
 import { notificationService } from '../notifications/notification.service.js';
 import { tripService } from '../trips/trip.service.js';
+import { emitTripUpdate } from '../socket.js';
 import type { PlatformSettings } from '../settings/settings.service.js';
 
 const dispatchService = new DispatchService();
@@ -283,6 +284,9 @@ export class BookingService {
         },
       });
     });
+
+    // Realtime trip state broadcast for connected tracking clients
+    emitTripUpdate(bookingId, { status: toState, from: fromState });
 
     // Side effects after commit
     if (toState === 'TRIP_STARTED') {

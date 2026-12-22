@@ -63,18 +63,21 @@ function StatCard({ value, label, icon }: { value: string; label: string; icon: 
 export function DriverHomeScreen(props: DriverTabProps) {
   const [profile, setProfile] = useState<any>(null);
   const [activeTrip, setActiveTrip] = useState<any>(null);
+  const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
   const navigation = useNavigation<any>();
 
   const load = useCallback(async () => {
     try {
-      const [p, a] = await Promise.all([
+      const [p, a, n] = await Promise.all([
         api.get('/drivers/me').catch(() => ({ data: { data: null } })),
         api.get('/bookings/active').catch(() => ({ data: { data: null } })),
+        api.get('/notifications').catch(() => ({ data: { data: [] } })),
       ]);
       setProfile(p.data.data);
       setActiveTrip(a.data.data);
+      setAlerts((n.data.data || []).slice(0, 3));
     } catch { /* noop */ } finally {
       setLoading(false);
     }
@@ -154,6 +157,30 @@ export function DriverHomeScreen(props: DriverTabProps) {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* ── Latest dispatch & system alerts ──────────────────────────────── */}
+      {alerts.length > 0 && (
+        <ClaySection title="Latest Alerts">
+          {alerts.map((alert) => (
+            <TouchableOpacity
+              key={alert.id}
+              style={[sharedStyles.clayCard, { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, marginBottom: spacing.sm }]}
+              onPress={() => props.onTabSelect(alert.type === 'DISPATCH_OFFER' ? 'Requests' : 'Profile')}
+              activeOpacity={0.85}
+              accessibilityLabel={alert.title}
+            >
+              <View style={{ width: 34, height: 34, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: alert.type === 'DISPATCH_OFFER' ? colors.primaryContainer : colors.secondaryContainer }}>
+                <Bell size={16} color={alert.type === 'DISPATCH_OFFER' ? colors.onPrimary : colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={sharedStyles.cardTitle} numberOfLines={1}>{alert.title}</Text>
+                <Text style={sharedStyles.mutedText} numberOfLines={2}>{alert.body}</Text>
+              </View>
+              <ChevronRight size={16} color={colors.outline} />
+            </TouchableOpacity>
+          ))}
+        </ClaySection>
+      )}
 
       {/* ── Active trip alert ────────────────────────────────────────────── */}
       {activeTrip && (

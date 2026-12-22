@@ -1,15 +1,16 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, expect, it } from 'vitest';
 import { getAuthenticatedRoute } from './navigationState';
 
-test('auth state selects the driver root route', () => {
-  assert.equal(getAuthenticatedRoute(['DRIVER']), 'DriverTabs');
-});
+describe('post-auth route selection', () => {
+  it('auth state selects the driver root route', () => {
+    expect(getAuthenticatedRoute(['DRIVER'])).toBe('DriverTabs');
+  });
 
-test('auth state selects the customer root route', () => {
-  assert.equal(getAuthenticatedRoute(['CUSTOMER']), 'CustomerTabs');
-});
+  it('auth state selects the customer root route', () => {
+    expect(getAuthenticatedRoute(['CUSTOMER'])).toBe('CustomerTabs');
+  });
 
-test('admin accounts use the driver-compatible mobile root', () => {
-  assert.equal(getAuthenticatedRoute(['ADMIN']), 'DriverTabs');
+  it('admin accounts use the driver-compatible mobile root', () => {
+    expect(getAuthenticatedRoute(['ADMIN'])).toBe('DriverTabs');
+  });
 });

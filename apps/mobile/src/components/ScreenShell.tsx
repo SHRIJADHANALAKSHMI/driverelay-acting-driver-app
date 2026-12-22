@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerHigh,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#A73A05',
+    shadowColor: '#FF6F3C',
     shadowOffset: { width: 2, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,

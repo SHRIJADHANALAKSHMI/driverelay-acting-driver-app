@@ -8,8 +8,8 @@
    · CLAYMORPHISM: soft dual shadows from a single top-left light
      source, generous radii, recessed inputs, pressed states that
      physically depress, and no reliance on 1px borders for shape.
-   · Slate Teal (#0f6f6f) + Copper Amber (#c0622e) palette on warm
-     off-white. Distinct brand identity: not indigo/purple/cyan AI-
+   · Coral (#FF6F3C) + Lavender (#7B61FF) palette on warm
+     off-white. Distinct brand identity: distinct startup identity: coral + lavender on off-white. 
      SaaS. Not Rapido yellow, Swiggy orange, Zomato red, ResQNow
      red/blue. Green is reserved for success states only.
    ═══════════════════════════════════════════════════════════════ */
@@ -20,31 +20,31 @@
 :root {
   /* Color — Surfaces (warm off-white backdrop) */
   --color-white: #ffffff;
-  --color-background: #f4f3ef;
+  --color-background: #F7F7F7;
   --color-surface: #ffffff;
-  --color-surface-alt: #efede7;
+  --color-surface-alt: #F6F4FF;
 
   /* Color — Text (soft near-black navy) */
-  --color-text-primary: #1f1e2b;
-  --color-text-secondary: #5b5966;
-  --color-text-tertiary: #9a97a5;
+  --color-text-primary: #201E2E;
+  --color-text-secondary: #56536B;
+  --color-text-tertiary: #9A96AE;
   --color-text-inverse: #ffffff;
 
   /* Color — Brand Core (slate teal — trust, safety, professional) */
-  --color-primary: #0f6f6f;
-  --color-primary-hover: #0d5f5f;
-  --color-primary-dark: #0a4f4f;
-  --color-primary-light: #e8f5f5;
-  --color-primary-muted: #b3dcdc;
-  --color-primary-glow: rgba(15, 111, 111, 0.22);
+  --color-primary: #FF6F3C;
+  --color-primary-hover: #E4571F;
+  --color-primary-dark: #C64A16;
+  --color-primary-light: #FFF1E9;
+  --color-primary-muted: #FFC7AE;
+  --color-primary-glow: rgba(255, 111, 60, 0.22);
 
   /* Color — Copper accent (human warmth, verified expertise) */
-  --color-copper: #c0622e;
-  --color-copper-hover: #a8521e;
-  --color-copper-dark: #8c4218;
-  --color-copper-light: #fdf0ea;
-  --color-copper-muted: #e8b49a;
-  --color-copper-glow: rgba(192, 98, 46, 0.22);
+  --color-copper: #7B61FF;
+  --color-copper-hover: #6A4DE8;
+  --color-copper-dark: #5840C9;
+  --color-copper-light: #F0ECFF;
+  --color-copper-muted: #C9BBFF;
+  --color-copper-glow: rgba(123, 97, 255, 0.22);
 
   /* Color — Navy / charcoal base (sidebar, hero) */
   --color-navy-950: #0b1020;
@@ -71,48 +71,49 @@
   --color-driver-light: var(--color-copper-light);
 
   /* Gradients — restrained, never decorative */
-  --gradient-hero: radial-gradient(ellipse 80% 60% at 20% 0%, rgba(15, 111, 111, 0.35) 0%, transparent 60%),
-    linear-gradient(180deg, #0b1020 0%, #0d1a1a 55%, #0a1515 100%);
-  --gradient-card-glow: radial-gradient(circle at 50% 0%, rgba(15, 111, 111, 0.06) 0%, transparent 70%);
-  --gradient-accent: linear-gradient(135deg, #0f6f6f 0%, #1a9090 55%, #c0622e 140%);
+  --gradient-hero: radial-gradient(ellipse 80% 60% at 20% 0%, rgba(123, 97, 255, 0.30) 0%, transparent 60%),
+    linear-gradient(180deg, #0b1020 0%, #141033 55%, #0F0C24 100%);
+  --gradient-card-glow: radial-gradient(circle at 50% 0%, rgba(123, 97, 255, 0.07) 0%, transparent 70%);
+  --gradient-accent: linear-gradient(135deg, #FF6F3C 0%, #FF8A5C 55%, #7B61FF 140%);
 
   /* Color — Hairline dividers (tables / rows only, never card shape) */
-  --color-border: #e2e0d8;
-  --color-border-light: #ecebe5;
-  --color-border-dark: #d3d0c7;
+  --color-border: #E6E4EF;
+  --color-border-light: #F0EEF7;
+  --color-border-dark: #D8D5E6;
 
   /* Color — Semantic Status (green is success only) */
-  --color-success: #0e9d6e;
-  --color-success-light: #e3f5ee;
-  --color-success-dark: #0a7d58;
+  --color-success: #1FBF5B;
+  --color-success-light: #E6FFE0;
+  --color-success-dark: #169A45;
   --color-warning: #d98615;
   --color-warning-light: #fdf3e2;
   --color-warning-dark: #a8620a;
   --color-danger: #d9534f;
   --color-danger-light: #fdeceb;
   --color-danger-dark: #b43c38;
-  --color-info: #2b6de0;
-  --color-info-light: #e8effc;
-  --color-info-dark: #1e55b8;
+  --color-info: #7B61FF;
+  --color-info-light: #F0ECFF;
+  --color-info-dark: #5840C9;
 
   /* Legacy color aliases referenced by some pages */
   --error-50: #fdeceb;
   --error-100: #fbd9d7;
   --error-500: #ef5350;
   --error-600: #d9534f;
-  --success-400: #35c993;
+  --success-400: #7CFF5B;
+  --color-accent-green: #7CFF5B;
 
   /* Color — Neutrals (warm-tinted slate scale) */
-  --gray-50: #f4f3ef;
-  --gray-100: #ecebe5;
-  --gray-200: #e0ded6;
-  --gray-300: #c9c6bd;
-  --gray-400: #a5a29a;
-  --gray-500: #7c7974;
-  --gray-600: #57554f;
-  --gray-700: #3f3d3a;
-  --gray-800: #2a2926;
-  --gray-900: #171614;
+  --gray-50: #F7F7F7;
+  --gray-100: #F0EEF7;
+  --gray-200: #E4E1EE;
+  --gray-300: #CBC7DC;
+  --gray-400: #A7A3BC;
+  --gray-500: #7C7893;
+  --gray-600: #57536B;
+  --gray-700: #3F3B52;
+  --gray-800: #2A2740;
+  --gray-900: #171524;
 
   /* Typography */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -358,7 +359,7 @@ p {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(160deg, #1f9e9e 0%, var(--color-primary-hover) 60%, #0d5f5f 100%);
+  background: linear-gradient(160deg, #1f9e9e 0%, var(--color-primary-hover) 60%, #E4571F 100%);
   box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 20px var(--color-primary-glow);
   transform: translateY(-1px);
 }
@@ -441,7 +442,7 @@ p {
 }
 
 .btn-driver {
-  background: linear-gradient(160deg, #d4773a 0%, var(--color-copper) 60%, #8c4218 100%);
+  background: linear-gradient(160deg, #d4773a 0%, var(--color-copper) 60%, #5840C9 100%);
   color: #ffffff;
   box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }

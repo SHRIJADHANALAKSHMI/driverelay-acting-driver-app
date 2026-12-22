@@ -4,6 +4,7 @@ import { eq, and } from 'drizzle-orm';
 import crypto from 'crypto';
 import { NotFoundError, ConflictError } from '../common/errors.js';
 import { notificationService } from '../notifications/notification.service.js';
+import { emitTripUpdate } from '../socket.js';
 
 /** Great-circle distance in km (haversine). */
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -155,6 +156,9 @@ export class DispatchService {
         triggeredBy: driverId,
       });
     });
+
+    // Realtime state broadcast for the accepted trip
+    emitTripUpdate(dispatch.bookingId, { status: 'DRIVER_ASSIGNED', driverId });
 
     // Notify the customer that a driver has been assigned
     await notificationService.create({

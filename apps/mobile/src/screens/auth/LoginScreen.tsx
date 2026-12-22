@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...clayShadow.raisedLg,
-    shadowColor: '#A73A05',
+    shadowColor: '#FF6F3C',
   },
   btnText: {
     color: colors.onPrimary,

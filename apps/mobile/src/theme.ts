@@ -1,68 +1,71 @@
-// ─── Terracotta Tactile — Claymorphism Design System ───────────────────────
-// Derived from the Stitch "Terracotta Tactile" theme (DESIGN.md)
+// ─── DriveRelay Light — Off-White + Coral / Lavender Design System ─────────
+// Surfaces: soft off-whites (#F7F9F7 / #F6F4FF / #F7F7F7).
+// Accents: coral (#FF6F3C / #FF7A59), lavender (#7B61FF), neon green (#7CFF5B).
+// No blue, no gold, no plain white-and-grey layouts.
 
 export const colors = {
   // ── Base surfaces ──────────────────────────────────────────────────────────
-  background: '#FFF8F4', // warm cream
-  surface: '#FFF8F4',
+  background: '#F7F9F7', // soft off-white
+  surface: '#F7F9F7',
   surfaceBright: '#FFFFFF',
-  surfaceDim: '#E9D7C7',
+  surfaceDim: '#E7ECE8',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#FFF1E7',
-  surfaceContainer: '#FEEADB',
-  surfaceContainerHigh: '#F8E5D5',
-  surfaceContainerHighest: '#F2DFD0',
-  surfaceVariant: '#F2DFD0',
+  surfaceContainerLow: '#F6F4FF', // lavender-tinted off-white
+  surfaceContainer: '#F7F7F7',
+  surfaceContainerHigh: '#F1EFFA',
+  surfaceContainerHighest: '#EAE7F6',
+  surfaceVariant: '#EAE7F6',
 
-  // ── Primary — burnt orange ──────────────────────────────────────────────────
-  primary: '#A73A05',
+  // ── Primary — coral ────────────────────────────────────────────────────────
+  primary: '#FF6F3C',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#FF7A45', // vivid orange (used as highlight/cta)
-  onPrimaryContainer: '#672000',
-  inversePrimary: '#FFB59A',
-  primaryFixed: '#FFDBCF',
-  primaryFixedDim: '#FFB59A',
-  onPrimaryFixed: '#380D00',
-  onPrimaryFixedVariant: '#802900',
+  primaryContainer: '#FF7A59', // soft orange highlight / CTA
+  onPrimaryContainer: '#5A1D00',
+  inversePrimary: '#FFC9AE',
+  primaryFixed: '#FFE3D4',
+  primaryFixedDim: '#FFC9AE',
+  onPrimaryFixed: '#331100',
+  onPrimaryFixedVariant: '#7A2B12',
 
-  // ── Secondary — peach ──────────────────────────────────────────────────────
-  secondary: '#75593F',
+  // ── Secondary — lavender ────────────────────────────────────────────────────
+  secondary: '#7B61FF',
   onSecondary: '#FFFFFF',
-  secondaryContainer: '#FFD9B8', // peach
-  onSecondaryContainer: '#795D43',
-  secondaryFixed: '#FFDCBE',
-  secondaryFixedDim: '#E4C0A0',
-  onSecondaryFixed: '#2A1704',
-  onSecondaryFixedVariant: '#5B4229',
+  secondaryContainer: '#E9E3FF',
+  onSecondaryContainer: '#3A2B99',
+  secondaryFixed: '#E9E3FF',
+  secondaryFixedDim: '#CFC3FF',
+  onSecondaryFixed: '#16064D',
+  onSecondaryFixedVariant: '#4C3AB8',
 
   // ── Tertiary ───────────────────────────────────────────────────────────────
-  tertiary: '#6A5B54',
+  tertiary: '#3F3D56',
   onTertiary: '#FFFFFF',
-  tertiaryContainer: '#AF9D95',
-  onTertiaryContainer: '#41352F',
-  tertiaryFixed: '#F3DED5',
-  tertiaryFixedDim: '#D6C3BA',
-  onTertiaryFixed: '#241914',
-  onTertiaryFixedVariant: '#51443D',
+  tertiaryContainer: '#C9C4F0',
+  onTertiaryContainer: '#2A2740',
+  tertiaryFixed: '#E9E7F6',
+  tertiaryFixedDim: '#CFCBE4',
+  onTertiaryFixed: '#14122A',
+  onTertiaryFixedVariant: '#39365A',
 
   // ── Text ───────────────────────────────────────────────────────────────────
-  onSurface: '#231A10', // primary text, warm dark brown
-  onSurfaceVariant: '#58423A', // secondary text
-  inverseSurface: '#392E24',
-  inverseOnSurface: '#FFEEE0',
+  onSurface: '#201E2E', // primary text, soft near-black
+  onSurfaceVariant: '#56536B', // secondary text
+  inverseSurface: '#2C2A3E',
+  inverseOnSurface: '#F3F1FA',
 
   // ── Outline ────────────────────────────────────────────────────────────────
-  outline: '#8B7168',
-  outlineVariant: '#DFC0B5',
+  outline: '#8D89A6',
+  outlineVariant: '#E2DFF0',
 
   // ── Semantic ───────────────────────────────────────────────────────────────
   error: '#BA1A1A',
   onError: '#FFFFFF',
   errorContainer: '#FFDAD6',
   onErrorContainer: '#93000A',
-  // Warm amber replaces green for success in the clay palette
-  success: '#E8A33D',
-  successLight: '#FFF3D8',
+  success: '#1FBF5B',
+  successLight: '#E6FFE0',
+  accentGreen: '#7CFF5B', // neon green reserved for highlights / live indicators
+  accentGreenLight: '#EFFFF2',
   warning: '#D97706',
   warningLight: '#FFFBEB',
   danger: '#BA1A1A',
@@ -70,22 +73,22 @@ export const colors = {
 
   // ── Legacy aliases (keep to avoid breakage in non-redesigned areas) ────────
   white: '#FFFFFF',
-  accent: '#A73A05',
-  accentDark: '#672000',
-  accentHover: '#802900',
-  accentLight: '#FFD9B8',
-  textPrimary: '#231A10',
-  textSecondary: '#58423A',
-  textTertiary: '#8B7168',
-  border: '#DFC0B5',
-  gray50: '#FFF8F4',
-  gray100: '#F2DFD0',
-  gray200: '#DFC0B5',
-  gray300: '#C9A896',
-  gray600: '#58423A',
-  // Admin dark clay mode
-  adminSurface: '#3A2E28',
-  adminOnSurface: '#F2DFD0',
+  accent: '#FF6F3C',
+  accentDark: '#7A2B12',
+  accentHover: '#E4571F',
+  accentLight: '#FFDCC8',
+  textPrimary: '#201E2E',
+  textSecondary: '#56536B',
+  textTertiary: '#8D89A6',
+  border: '#E2DFF0',
+  gray50: '#F7F7F7',
+  gray100: '#EAE7F6',
+  gray200: '#E2DFF0',
+  gray300: '#CBC7DC',
+  gray600: '#56536B',
+  // Admin dark mode (charcoal-violet)
+  adminSurface: '#2A2740',
+  adminOnSurface: '#F3F1FA',
 };
 
 export const spacing = {
@@ -125,7 +128,7 @@ export const radii = {
 export const clayShadow = {
   // Raised / floating card
   raised: {
-    shadowColor: '#A73A05',
+    shadowColor: '#FF6F3C',
     shadowOffset: { width: 6, height: 6 },
     shadowOpacity: 0.18,
     shadowRadius: 14,
@@ -133,7 +136,7 @@ export const clayShadow = {
   },
   // Large card / modal
   raisedLg: {
-    shadowColor: '#A73A05',
+    shadowColor: '#FF6F3C',
     shadowOffset: { width: 8, height: 8 },
     shadowOpacity: 0.20,
     shadowRadius: 18,
@@ -141,7 +144,7 @@ export const clayShadow = {
   },
   // Header bar
   header: {
-    shadowColor: '#A73A05',
+    shadowColor: '#FF6F3C',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 12,
@@ -149,7 +152,7 @@ export const clayShadow = {
   },
   // Bottom nav bar (shadow goes upward)
   bottomNav: {
-    shadowColor: '#A73A05',
+    shadowColor: '#FF6F3C',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.10,
     shadowRadius: 12,

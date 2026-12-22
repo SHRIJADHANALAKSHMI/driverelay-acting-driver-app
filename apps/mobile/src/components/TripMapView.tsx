@@ -78,7 +78,7 @@ export function TripMapView({
             coordinate={{ latitude: pLat, longitude: pLng }}
             title="Pickup"
             description={pickupAddress}
-            pinColor="#0F766E"
+            pinColor={colors.primary}
           />
 
           {/* Destination Marker */}
@@ -95,7 +95,7 @@ export function TripMapView({
               coordinate={{ latitude: drLat, longitude: drLng }}
               title={driverName || 'Driver'}
               description="Live Position"
-              pinColor="#A73A05"
+              pinColor={colors.secondary}
             />
           )}
 
